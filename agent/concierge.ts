@@ -1,0 +1,125 @@
+// concierge (LLM): parse intent → product + notional + tenor; write the plain-words "why".
+// PRD §6.2: the LLM may NOT set σ, load, strike, premium, payout or settlement side. Enforced by a strict
+// schema: any extra key (e.g. "premium") makes the whole proposal invalid and it's logged as a refusal.
+import { z } from "zod";
+import { CONFIG } from "@/config";
+import { ASSETS } from "@/config/assets";
+import { logDecision } from "@/lib/hcs";
+import { rule1 } from "@/lib/risk";
+import { ladder, yearsFromDays } from "@/lib/pricing";
+
+export const proposalSchema = z.object({
+  assetId: z.enum(ASSETS.map((a) => a.id) as [string, ...string[]]),
+  notional: z.number().positive().max(100_000),
+  tenorDays: z.number().int().positive().max(365),
+  departureDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  explanation: z.string().max(300),
+}).strict();
+
+export type Proposal = z.infer<typeof proposalSchema>;
+
+export type ConciergeResult =
+  | { ok: true; proposal: Proposal; via: "llm" | "rules"; costUsd: number }
+  | { ok: false; reason: string; via: "llm" | "rules"; raw?: unknown };
+
+const SYSTEM = `You are the intake assistant for Latch, a price-lock service. Map the user's sentence to ONE product.
+Products: ${ASSETS.map((a) => `${a.id} (${a.label}; tenors ${a.tenorsDays.join("/")} days)`).join("; ")}.
+Flights Delhi→Dubai map to fare-del-dxb-eco with departureDate. Money sent to Turkey (lira) → usdtry. Money to India (rupees) → usdinr.
+Notional is the USD amount (fare price estimate in USD, or USD being sent). Choose tenorDays from the product's tenors (the window until they pay).
+You never set prices, premiums, volatility, strikes, loads or payouts: those are computed by deterministic code. Call the propose_lock tool once.`;
+
+/** Validate untrusted model output. Exported for tests. */
+export function validateProposal(raw: unknown): { ok: true; proposal: Proposal } | { ok: false; reason: string } {
+  const r = proposalSchema.safeParse(raw);
+  if (!r.success) return { ok: false, reason: r.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ") };
+  const a = ASSETS.find((x) => x.id === r.data.assetId)!;
+  if (!a.tenorsDays.includes(r.data.tenorDays)) return { ok: false, reason: `tenor ${r.data.tenorDays}d not offered for ${a.id}` };
+  if (a.class === "fare" && !r.data.departureDate) return { ok: false, reason: "fare proposal without departure date" };
+  return { ok: true, proposal: r.data };
+}
+
+export async function parseIntent(text: string): Promise<ConciergeResult> {
+  if (!process.env.ANTHROPIC_API_KEY) return rulesParse(text);
+  const { default: Anthropic } = await import("@anthropic-ai/sdk");
+  const client = new Anthropic();
+  const today = new Date().toISOString().slice(0, 10);
+  const msg = await client.messages.create({
+    model: CONFIG.llmModel,
+    max_tokens: 400,
+    system: SYSTEM + ` Today is ${today}.`,
+    tools: [{
+      name: "propose_lock",
+      description: "Propose a lock for the deterministic pricing engine to evaluate.",
+      input_schema: {
+        type: "object",
+        properties: {
+          assetId: { type: "string", enum: ASSETS.map((a) => a.id) },
+          notional: { type: "number" },
+          tenorDays: { type: "integer" },
+          departureDate: { type: "string", description: "YYYY-MM-DD, flights only" },
+          explanation: { type: "string" },
+        },
+        required: ["assetId", "notional", "tenorDays", "explanation"],
+      },
+    }],
+    tool_choice: { type: "tool", name: "propose_lock" },
+    messages: [{ role: "user", content: text.slice(0, 500) }],
+  });
+  const costUsd = (msg.usage.input_tokens * CONFIG.llmUsdPerMTokIn + msg.usage.output_tokens * CONFIG.llmUsdPerMTokOut) / 1e6;
+  const { recordCost } = await import("./ledger");
+  await recordCost("llm-inference", costUsd, `${CONFIG.llmModel} ${msg.usage.input_tokens}in/${msg.usage.output_tokens}out`);
+  const tool = msg.content.find((c) => c.type === "tool_use");
+  const raw = tool && tool.type === "tool_use" ? tool.input : null;
+  const v = validateProposal(raw);
+  if (!v.ok) {
+    await logDecision({ kind: "refuse", inputs: { text: text.slice(0, 120), raw }, why: `LLM proposal rejected by schema: ${v.reason}` });
+    return { ok: false, reason: v.reason, via: "llm", raw };
+  }
+  return { ok: true, proposal: v.proposal, via: "llm", costUsd };
+}
+
+/** Deterministic fallback when no LLM key is configured (labelled as such in the UI). */
+export function rulesParse(text: string): ConciergeResult {
+  const t = text.toLowerCase();
+  const amt = Number((t.match(/\$?\s?(\d[\d,]*(?:\.\d+)?)/)?.[1] ?? "").replace(/,/g, "")) || undefined;
+  const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  const dm = t.match(/(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/) ?? t.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\s*(\d{1,2})/);
+  let departureDate: string | undefined;
+  if (dm) {
+    const day = Number(/\d/.test(dm[1]) ? dm[1] : dm[2]);
+    const mon = months.indexOf((/\d/.test(dm[1]) ? dm[2] : dm[1]).slice(0, 3));
+    const now = new Date();
+    let y = now.getUTCFullYear();
+    if (new Date(Date.UTC(y, mon, day)) < now) y++;
+    departureDate = `${y}-${String(mon + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  }
+  let raw: Record<string, unknown> | null = null;
+  if (/(fly|flight|delhi|dubai|del|dxb)/.test(t)) raw = { assetId: "fare-del-dxb-eco", notional: amt ?? 300, tenorDays: 14, departureDate, explanation: "Flight Delhi→Dubai: fare lock for 14 days." };
+  else if (/(turk|lira|istanbul|try)/.test(t)) raw = { assetId: "usdtry", notional: amt ?? 500, tenorDays: 14, explanation: "Sending USD to Turkey: guarantee the lira that arrives." };
+  else if (/(india|rupee|inr|mumbai|delhi)/.test(t)) raw = { assetId: "usdinr", notional: amt ?? 500, tenorDays: 30, explanation: "Sending USD to India: guarantee the rupees that arrive." };
+  else if (/hbar/.test(t)) raw = { assetId: "hbar", notional: amt ?? 50, tenorDays: 1, explanation: "HBAR harness lock." };
+  if (!raw) return { ok: false, reason: "couldn't match a product: try 'flying Delhi to Dubai on 14 Jan' or 'sending $500 to Istanbul'", via: "rules" };
+  const v = validateProposal(raw);
+  return v.ok ? { ok: true, proposal: v.proposal, via: "rules", costUsd: 0 } : { ok: false, reason: v.reason, via: "rules" };
+}
+
+/**
+ * An LLM may also propose a NEW product (e.g. a tenor or cap). It goes through the same deterministic Rule 1
+ * check as a hard-coded one; rejections are logged to HCS (PRD §6.2: show one rejected proposal).
+ */
+export async function evaluateNewProductProposal(raw: unknown) {
+  const schema = z.object({ assetId: z.enum(ASSETS.map((a) => a.id) as [string, ...string[]]), tenorDays: z.number().int().positive().max(365), spot: z.number().positive() }).strict();
+  const r = schema.safeParse(raw);
+  if (!r.success) {
+    await logDecision({ kind: "refuse", inputs: { raw }, why: `LLM product proposal rejected: tried to set a forbidden or invalid field (${r.error.issues.map((i) => i.path.join(".") || i.message).join(", ")})` });
+    return { ok: false as const, reason: "schema" };
+  }
+  const a = ASSETS.find((x) => x.id === r.data.assetId)!;
+  const L = ladder({ direction: a.direction, S: r.data.spot, sigma: a.sigma, T: yearsFromDays(r.data.tenorDays), notional: 100, cap: a.cap, n: a.rungCount });
+  const g = rule1(L.premiumPct, false);
+  await logDecision({
+    kind: g.ok ? "proposal" : "refuse", inputs: { proposedBy: "llm", ...r.data }, decision: { premiumPct: Number((L.premiumPct * 100).toFixed(3)) },
+    why: g.ok ? `LLM proposal ${a.id} ${r.data.tenorDays}d passes Rule 1 (${(L.premiumPct * 100).toFixed(2)}%): forwarded to lister` : `LLM proposal ${a.id} ${r.data.tenorDays}d rejected: ${g.reason}`,
+  });
+  return g.ok ? { ok: true as const, premiumPct: L.premiumPct } : { ok: false as const, reason: g.reason };
+}
