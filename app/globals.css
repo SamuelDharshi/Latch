@@ -10,10 +10,11 @@
 }
 
 body { background: var(--color-paper); color: var(--color-ink); }
-.card { @apply rounded-2xl bg-white border border-slate-200 shadow-sm p-4; }
-.btn { @apply inline-flex items-center justify-center rounded-xl px-4 py-3 font-semibold transition disabled:opacity-50; }
-.btn-primary { @apply btn bg-lock text-white hover:bg-teal-800; }
-.btn-ghost { @apply btn border border-slate-300 bg-white hover:bg-slate-50; }
-.input { @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base outline-none focus:border-lock; }
-.label { @apply text-xs font-semibold uppercase tracking-wide text-slate-500; }
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+@utility card { @apply rounded-2xl bg-white border border-slate-200 shadow-sm p-4; }
+@utility btn { @apply inline-flex items-center justify-center rounded-xl px-4 py-3 font-semibold transition disabled:opacity-50; }
+@utility btn-primary { @apply inline-flex items-center justify-center rounded-xl px-4 py-3 font-semibold transition disabled:opacity-50 bg-lock text-white hover:bg-teal-800; }
+@utility btn-ghost { @apply inline-flex items-center justify-center rounded-xl px-4 py-3 font-semibold transition disabled:opacity-50 border border-slate-300 bg-white hover:bg-slate-50; }
+@utility input { @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base outline-none focus:border-lock; }
+@utility label { @apply text-xs font-semibold uppercase tracking-wide text-slate-500; }
+@utility mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }

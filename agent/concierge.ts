@@ -39,11 +39,15 @@ export function validateProposal(raw: unknown): { ok: true; proposal: Proposal }
 }
 
 export async function parseIntent(text: string): Promise<ConciergeResult> {
-  if (!process.env.ANTHROPIC_API_KEY) return rulesParse(text);
+  // dedicated key so the app never picks up an unrelated ANTHROPIC_API_KEY from the shell
+  const apiKey = process.env.LLM_API_KEY;
+  if (!apiKey) return rulesParse(text);
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
-  const client = new Anthropic();
+  const client = new Anthropic({ apiKey });
   const today = new Date().toISOString().slice(0, 10);
-  const msg = await client.messages.create({
+  let msg;
+  try {
+  msg = await client.messages.create({
     model: CONFIG.llmModel,
     max_tokens: 400,
     system: SYSTEM + ` Today is ${today}.`,
@@ -65,6 +69,10 @@ export async function parseIntent(text: string): Promise<ConciergeResult> {
     tool_choice: { type: "tool", name: "propose_lock" },
     messages: [{ role: "user", content: text.slice(0, 500) }],
   });
+  } catch (e) {
+    console.error("[concierge] LLM unavailable, falling back to rules:", (e as Error).message.slice(0, 120));
+    return rulesParse(text);
+  }
   const costUsd = (msg.usage.input_tokens * CONFIG.llmUsdPerMTokIn + msg.usage.output_tokens * CONFIG.llmUsdPerMTokOut) / 1e6;
   const { recordCost } = await import("./ledger");
   await recordCost("llm-inference", costUsd, `${CONFIG.llmModel} ${msg.usage.input_tokens}in/${msg.usage.output_tokens}out`);
