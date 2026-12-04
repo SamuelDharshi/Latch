@@ -1,0 +1,11 @@
+node_modules
+.next
+.env
+.env.local
+out
+contracts/out
+contracts/cache
+contracts/broadcast
+*.log
+.vercel
+data/runtime
