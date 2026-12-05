@@ -8,7 +8,7 @@ import { logDecision, readAllDecisions, type LoggedDecision } from "@/lib/hcs";
 import { vaultState } from "@/lib/vault";
 import teamWallets from "@/data/team-wallets.json";
 
-export type CostKind = "llm-inference" | "fare-data" | "hcs" | "gas" | "hedge" | "other";
+export type CostKind = "llm-inference" | "market-data" | "fare-data" | "hcs" | "gas" | "hedge" | "other";
 
 export async function recordCost(kind: CostKind, usd: number, memo: string, evidence?: string, tx?: string) {
   return logDecision({ kind: "ledger", inputs: { entry: "cost", costKind: kind, memo: memo.slice(0, 200) }, decision: { usd: Number(usd.toFixed(6)), paid: false }, evidence, tx, why: `cost: ${kind} ${usd.toFixed(4)} USD (${memo.slice(0, 80)})` });
@@ -52,7 +52,8 @@ export async function computeStats() {
   const claims = events.filter((e) => e.name === "Claimed").map((e) => ({ owner: String(e.args.owner), payout: Number(e.args.payout) / 1e6, tx: e.tx }));
   const ledger = decisions.filter((d) => d.kind === "ledger");
   const costs = ledger.filter((d) => d.inputs?.entry === "cost").map((d) => ({ kind: String(d.inputs?.costKind), usd: Number(d.decision?.usd ?? 0), memo: String(d.inputs?.memo ?? ""), ts: d.ts, tx: d.tx }));
-  const x402 = ledger.filter((d) => d.inputs?.entry === "revenue").map((d) => ({ amount: Number(d.decision?.amount ?? 0), unit: String(d.inputs?.unit), tx: d.tx, ts: d.ts, memo: String(d.inputs?.memo ?? "") }));
+  const teamIds = new Set((teamWallets as { accounts?: string[] }).accounts ?? []);
+  const x402 = ledger.filter((d) => d.inputs?.entry === "revenue").map((d) => ({ outside: ![...teamIds].some((a) => String(d.inputs?.memo ?? "").endsWith(a)), amount: Number(d.decision?.amount ?? 0), unit: String(d.inputs?.unit), tx: d.tx, ts: d.ts, memo: String(d.inputs?.memo ?? "") }));
   const costPayments = ledger.filter((d) => d.inputs?.entry === "settle-costs").map((d) => ({ usd: Number(d.decision?.usd ?? 0), tx: d.tx }));
   const hedges = decisions.filter((d) => d.kind === "hedge").map((d) => ({ why: d.why, tx: d.tx, ts: d.ts, pnl: Number(d.decision?.pnlUsd ?? 0) }));
 
@@ -63,7 +64,7 @@ export async function computeStats() {
   const wallets = new Set(buys.map((b) => b.owner.toLowerCase()));
   const outsideWallets = new Set(buys.filter((b) => b.outside).map((b) => b.owner.toLowerCase()));
   return {
-    revenue: { premiums, outsidePremiums: buys.filter((b) => b.outside).reduce((a, b) => a + b.premium, 0), x402Count: x402.length },
+    revenue: { premiums, outsidePremiums: buys.filter((b) => b.outside).reduce((a, b) => a + b.premium, 0), x402Count: x402.length, x402Outside: x402.filter((x) => x.outside).length },
     costs: { total: costTotal, byKind: costs.reduce<Record<string, number>>((m, c) => ((m[c.kind] = (m[c.kind] ?? 0) + c.usd), m), {}) },
     payouts, hedgePnl,
     net: premiums - payouts - costTotal + hedgePnl,
