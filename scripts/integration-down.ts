@@ -7,26 +7,24 @@ import fs from "node:fs";
 import { createWalletClient, http, parseEther } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { assertTestnets, CONFIG, hashscan } from "@/config";
-import { FEEDS } from "@/config/assets";
 import { agentAccount, agentHederaWallet, hederaPublic, hederaTestnet, waitTx } from "@/lib/chain";
 import { erc20Abi, observationTypes, productIdOf, assetIdOf, quoteTypes, readProduct, vaultAbi, vaultAddress, vaultDomain, usdAddress } from "@/lib/vault";
 import { toUnits, fromUnits, toPrice8 } from "@/lib/units";
 import { payout, strikes as mkStrikes } from "@/lib/pricing";
-import { pythSource } from "@/lib/sources";
+import { assetSpot } from "@/lib/sources/spot";
 import { logDecision, sha256 } from "@/lib/hcs";
 
 assertTestnets();
 
 async function main() {
-  // real Pyth spot as the reference; ITEST_SPOT overrides it when the Pyth plan lacks FX (the fall is simulated either way)
-  const spot = process.env.ITEST_SPOT ? Number(process.env.ITEST_SPOT) : (await pythSource.getSpot("usdtry")).price;
+  const spot = (await assetSpot("usdngn")).price; // live Coinbase rate as the reference; the 3% fall is simulated
   const cap = 0.08, n = 4, notional = 20, ttl = 45;
   const ks = mkStrikes("down", spot, cap, n);
-  const slug = `itest-usdtry-down-${Date.now()}`;
+  const slug = `itest-usdngn-down-${Date.now()}`;
   const pid = productIdOf(slug);
   const agent = agentHederaWallet();
   const expiry = Math.floor(Date.now() / 1000) + ttl;
-  await waitTx(await agent.writeContract({ address: vaultAddress(), abi: vaultAbi, functionName: "createProduct", args: [pid, assetIdOf("itest-usdtry"), 1, 1, FEEDS.USD_TRY, BigInt(expiry), ks.map((k) => toPrice8(Number(k.toFixed(8)))), Math.round(cap * 1e4), true] }));
+  await waitTx(await agent.writeContract({ address: vaultAddress(), abi: vaultAbi, functionName: "createProduct", args: [pid, assetIdOf("itest-usdngn"), 1, 1, `0x${"0".repeat(64)}`, BigInt(expiry), ks.map((k) => toPrice8(Number(k.toFixed(8)))), Math.round(cap * 1e4), true] }));
   const onchain = await readProduct(pid);
   const maxDiff = Math.max(...onchain.strikes.map((k, i) => Math.abs(k - ks[i])));
   console.log(`down product ${slug}: spot ${spot}, strikes TS vs chain max diff ${maxDiff.toExponential(2)}`);
@@ -49,7 +47,7 @@ async function main() {
   if (Math.abs(fromUnits(reservedAfter - reservedBefore) - notional * cap) > 1e-6) throw new Error("reserve mismatch");
 
   await new Promise((r) => setTimeout(r, (expiry - Math.floor(Date.now() / 1000) + 12) * 1000));
-  const fallen = Number((spot * 0.97).toFixed(6)); // the rate FALLS 3%: fewer lira arrive
+  const fallen = Number((spot * 0.97).toFixed(6)); // the rate FALLS 3%: fewer naira arrive
   const raw = JSON.stringify({ kind: "integration-test", note: "simulated 3% fall for down-direction test", spot, fallen, ts: expiry });
   const ev = ("0x" + sha256(raw).slice(7)) as `0x${string}`;
   const osig = await agentAccount().signTypedData({ domain: vaultDomain(), types: observationTypes, primaryType: "Observation", message: { productId: pid, price: toPrice8(fallen), publishTime: BigInt(expiry), evidenceHash: ev } });

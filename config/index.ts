@@ -34,6 +34,7 @@ export const CONFIG = {
   treasuryFloor: Number(e("TREASURY_FLOOR", "1")),
   faucetUsdc: Number(e("FAUCET_USDC", "0.5")),
   quoteTtlSecs: 120,
+  maxOracleGap: Number(e("MAX_ORACLE_GAP", "0.01")),
   // SaucerSwap V1 on Hedera testnet (docs/VERIFIED.md §4)
   saucerRouter: "0x0000000000000000000000000000000000004b40" as `0x${string}`, // 0.0.19264
   whbar: "0x0000000000000000000000000000000000003ad2" as `0x${string}`, // 0.0.15058

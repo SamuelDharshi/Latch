@@ -53,18 +53,18 @@ async function main() {
 
   const p = await readProduct(l.productId! as `0x${string}`);
   const waitS = p.expiryTs - Math.floor(Date.now() / 1000) + 15;
-  console.log(`[${el()}] 5/6 waiting ${waitS}s for expiry, then settling from Pyth`);
+  console.log(`[${el()}] 5/6 waiting ${waitS}s for expiry, then settling from the first Chainlink update after expiry (can take up to ~1h)`);
   const mid = setInterval(() => hedgerCycle().catch(() => null), 120_000);
   await new Promise((r) => setTimeout(r, Math.max(0, waitS) * 1000));
   clearInterval(mid);
   invalidateProducts();
   let settled = false;
-  for (let i = 0; i < 12 && !settled; i++) {
+  for (let i = 0; i < 240 && !settled; i++) {
     const pv = await getProduct(l.productId!);
     settled = !!pv && (await settleProduct(pv));
     if (!settled) await new Promise((r) => setTimeout(r, 30_000));
   }
-  if (!settled) throw new Error("settlement did not succeed in 6 minutes (see refusals on HCS)");
+  if (!settled) throw new Error("no settlement after 2 hours: run npm run agent to finish it");
   const sp = await readProduct(l.productId! as `0x${string}`);
 
   console.log(`[${el()}] 6/6 claiming`);
@@ -76,7 +76,7 @@ async function main() {
   const got = fromUnits(after - before);
   console.log(`   settled at ${sp.settlementPrice}; strikes ${sp.strikes.join("/")}; expected ${expected.toFixed(6)}, received ${got.toFixed(6)}  ${hashscan.tx(claimTx)}`);
   if (Math.abs(got - expected) > 1e-6) throw new Error("PAYOUT MISMATCH");
-  console.log(`\n✅ demo complete in ${el()} (gate: < 15m)`);
+  console.log(`\n✅ demo complete in ${el()} `);
   process.exit(0);
 }
 

@@ -7,8 +7,8 @@ import { ladder, yearsFromSecs, type Ladder } from "@/lib/pricing";
 import { toUnits } from "@/lib/units";
 import { quoteTypes, vaultDomain } from "@/lib/vault";
 import { getProduct, type ProductView } from "@/lib/products";
-import { pythSpotByFeed } from "@/lib/sources";
-import { attestedSource } from "@/lib/sources/attested";
+import { assetSpot, dateOf } from "@/lib/sources/spot";
+import { referenceUsd } from "@/lib/sources/adapters/fx-coinbase";
 import { logDecision } from "@/lib/hcs";
 import { observationGuard } from "@/lib/risk";
 import { riskSnapshot, checkCapacity, requiresApproval, requestApproval, approvals } from "./risk";
@@ -24,8 +24,7 @@ export type QuoteResult =
   | { status: "refused"; reason: string };
 
 export async function spotFor(p: ProductView) {
-  if (p.sourceKind === "pyth") return pythSpotByFeed(p.pythFeedId);
-  return attestedSource(new Date(p.expiryTs * 1000).toISOString().slice(0, 10)).getSpot(p.asset.id);
+  return assetSpot(p.asset.id, dateOf(p.expiryTs));
 }
 
 export async function priceLock(p: ProductView, notional: number, loadBps: number) {
@@ -74,6 +73,13 @@ export async function quote(productIdOrSlug: string, notional: number, opts: { b
   const g = observationGuard({ price: obs.price, conf: obs.conf, publishTime: obs.publishTime, expiryTs: obs.publishTime }, CONFIG.maxConfPct, CONFIG.maxLagSecs);
   if (!g.ok) return refuse(`spot print rejected: ${g.reason}`, { spot: obs.price, conf: obs.conf });
   if (p.sourceKind === "pyth" && Date.now() / 1000 - obs.publishTime > 120) return refuse(`stale spot (${Math.round(Date.now() / 1000 - obs.publishTime)}s old)`);
+  if (p.asset.source.kind === "chainlink") {
+    // the oracle updates on deviation: refuse to sell while it lags the market, or buyers could front-run it
+    let ref: number;
+    try { ref = await referenceUsd(p.asset.source.pair); } catch (e) { return refuse(`no reference price: ${(e as Error).message}`); }
+    const gap = Math.abs(ref - obs.price) / obs.price;
+    if (gap > CONFIG.maxOracleGap) return refuse(`Chainlink lags the market by ${(gap * 100).toFixed(2)}% (limit ${CONFIG.maxOracleGap * 100}%)`, { oracle: obs.price, reference: ref });
+  }
   if (L.premiumPct > CONFIG.maxPremiumPct) return refuse(`premium ${(L.premiumPct * 100).toFixed(2)}% > max ${CONFIG.maxPremiumPct * 100}%`);
 
   const premium = Math.max(L.premium, 0.01);

@@ -6,7 +6,7 @@ export type AssetConfig = {
   label: string;
   class: "fare" | "fx" | "crypto" | "equity";
   direction: Direction;
-  source: { kind: "pyth"; feedId: `0x${string}` } | { kind: "attested"; adapter: string };
+  source: { kind: "pyth"; feedId: `0x${string}` } | { kind: "chainlink"; feed: `0x${string}`; pair: string } | { kind: "attested"; adapter: "fare-v1" | "fx-coinbase" };
   sigma: number;
   cap: number;
   rungCount: number;
@@ -22,11 +22,8 @@ export type AssetConfig = {
   route?: { origin: string; destination: string; cabin: string };
 };
 
-export const FEEDS = {
-  HBAR_USD: "0x3728e591097635310e6341af53db8b7ee42da9b3a8d918f9463ce9cca886dfbd",
-  USD_INR: "0x0ac0f9a2886fc2dd708bc66cc2cea359052ce89d324f45d95fadbc6c4fcf1809",
-  USD_TRY: "0x032a2eba1c2635bf973e95fb62b2c0705c1be2603b9572cc8d5edeaf8744e058",
-} as const;
+// Chainlink HBAR/USD proxy on Hedera testnet (Chainlink feed directory; read on-chain, docs/VERIFIED.md)
+export const CHAINLINK_HBAR_USD = "0x59bC155EB6c6C415fE43255aF66EcF0523c92B4a" as const;
 
 export const ASSETS: AssetConfig[] = [
   {
@@ -36,21 +33,20 @@ export const ASSETS: AssetConfig[] = [
     tier: "primary", route: { origin: "DEL", destination: "DXB", cabin: "economy" },
   },
   {
-    // PRD's USD/NGN is not listed by Pyth → most volatile listed remittance corridor (VERIFIED.md §2e)
-    id: "usdtry", label: "Lira your family receives", class: "fx", direction: "down",
-    source: { kind: "pyth", feedId: FEEDS.USD_TRY },
-    sigma: 0.15, cap: 0.08, rungCount: 4, tenorsDays: [14, 30], minNotional: 5, maxNotional: 5000,
-    tier: "primary", quoteCcy: "TRY",
+    id: "usdngn", label: "Naira your family receives", class: "fx", direction: "down",
+    source: { kind: "attested", adapter: "fx-coinbase" },
+    sigma: 0.28, cap: 0.15, rungCount: 5, tenorsDays: [14, 30], minNotional: 5, maxNotional: 5000,
+    tier: "primary", quoteCcy: "NGN",
   },
   {
     id: "usdinr", label: "Rupees your family receives", class: "fx", direction: "down",
-    source: { kind: "pyth", feedId: FEEDS.USD_INR },
+    source: { kind: "attested", adapter: "fx-coinbase" },
     sigma: 0.05, cap: 0.04, rungCount: 4, tenorsDays: [14, 30, 90], minNotional: 5, maxNotional: 50000,
     tier: "primary", quoteCcy: "INR",
   },
   {
     id: "hbar", label: "HBAR", class: "crypto", direction: "up",
-    source: { kind: "pyth", feedId: FEEDS.HBAR_USD },
+    source: { kind: "chainlink", feed: CHAINLINK_HBAR_USD, pair: "HBAR" },
     sigma: 0.8, cap: 0.1, rungCount: 4, tenorsDays: [1], demoTenorSecs: 600, demoCap: 0.02,
     minNotional: 5, maxNotional: 200,
     hedge: { venue: "saucerswap", pair: "WHBAR/USDC" }, tier: "harness",

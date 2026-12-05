@@ -7,7 +7,7 @@ import { ladderDeltaUsd, yearsFromSecs } from "@/lib/pricing";
 import { tinybarToWeibar } from "@/lib/units";
 import { erc20Abi, readPositions } from "@/lib/vault";
 import { listProducts } from "@/lib/products";
-import { pythSource } from "@/lib/sources";
+import { assetSpot } from "@/lib/sources/spot";
 import { logDecision, readAllDecisions } from "@/lib/hcs";
 
 const routerAbi = parseAbi([
@@ -37,7 +37,7 @@ export async function hedgeBook() {
 }
 
 export async function targetDelta() {
-  const spot = (await pythSource.getSpot("hbar")).price;
+  const spot = (await assetSpot("hbar")).price;
   const products = (await listProducts({ fresh: true })).filter((p) => p.asset.id === "hbar" && !p.settled);
   const positions = await readPositions();
   let deltaUsd = 0;

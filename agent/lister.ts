@@ -7,11 +7,13 @@ import { rule1, observationGuard } from "@/lib/risk";
 import { toPrice8 } from "@/lib/units";
 import { assetIdOf, productIdOf, vaultAbi, vaultAddress } from "@/lib/vault";
 import { logDecision } from "@/lib/hcs";
-import { pythSource } from "@/lib/sources";
-import { attestedSource } from "@/lib/sources/attested";
+import { assetSpot } from "@/lib/sources/spot";
 import { publishProduct, setLiveList } from "@/lib/ens";
 import { listProducts, invalidateProducts } from "@/lib/products";
 import { riskSnapshot } from "./risk";
+
+const feedWord = (a: AssetConfig): `0x${string}` =>
+  a.source.kind === "pyth" ? a.source.feedId : a.source.kind === "chainlink" ? (`0x${a.source.feed.slice(2).toLowerCase().padStart(64, "0")}`) : `0x${"0".repeat(64)}`;
 
 const ymd = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 10).replaceAll("-", "");
 
@@ -43,7 +45,7 @@ export async function listProduct(req: ListRequest): Promise<{ ok: boolean; reas
 
   let obs;
   try {
-    obs = a.source.kind === "pyth" ? await pythSource.getSpot(a.id) : await attestedSource(req.departureDate!).getSpot(a.id);
+    obs = await assetSpot(a.id, req.departureDate);
   } catch (e) {
     return refuse(a, `price source unavailable: ${(e as Error).message}`, req);
   }
@@ -67,8 +69,8 @@ export async function listProduct(req: ListRequest): Promise<{ ok: boolean; reas
   try {
     tx = await wallet.writeContract({
       address: vaultAddress(), abi: vaultAbi, functionName: "createProduct",
-      args: [productId, assetIdOf(a.id), a.direction === "up" ? 0 : 1, a.source.kind === "pyth" ? 0 : 1,
-        a.source.kind === "pyth" ? a.source.feedId : `0x${"0".repeat(64)}`, BigInt(expiryTs), strikes, Math.round(cap * 10_000), demo],
+      args: [productId, assetIdOf(a.id), a.direction === "up" ? 0 : 1, { pyth: 0, attested: 1, chainlink: 2 }[a.source.kind],
+        feedWord(a), BigInt(expiryTs), strikes, Math.round(cap * 10_000), demo],
     });
     await waitTx(tx as `0x${string}`);
   } catch (e) {
@@ -89,7 +91,7 @@ export async function listProduct(req: ListRequest): Promise<{ ok: boolean; reas
       const { name, txs } = await publishProduct(slug, expiryTs, {
         "latch.asset": a.id, "latch.direction": a.direction, "latch.expiry": String(expiryTs), "latch.cap": String(cap),
         "latch.sigma": String(a.sigma), "latch.strikes": L.rungs.map((r) => r.strike.toPrecision(8)).join(","),
-        "latch.source": a.source.kind === "pyth" ? `pyth:${a.source.feedId}` : `attested:${a.source.adapter}`,
+        "latch.source": a.source.kind === "pyth" ? `pyth:${a.source.feedId}` : a.source.kind === "chainlink" ? `chainlink:${a.source.feed}` : `attested:${a.source.adapter}`,
         "latch.evidence": obs.evidence ?? "", "latch.productId": productId, "latch.status": "open",
         "latch.label": a.label, "latch.demo": String(demo), "latch.spot": String(obs.price), "latch.vault": vaultAddress(),
       });
@@ -120,7 +122,7 @@ const refusedAt = new Map<string, number>();
 export async function listerCycle() {
   const live = await listProducts({ fresh: true });
   for (const a of ASSETS) {
-    if (a.source.kind !== "pyth" || a.tier === "harness") continue;
+    if (a.class !== "fx") continue; // fares are listed from a real observation; the HBAR demo on demand
     for (const days of a.tenorsDays) {
       const has = live.some((p) => p.asset.id === a.id && !p.demo && Math.abs(p.expiryTs - Date.now() / 1000 - days * 86_400) < days * 86_400 * 0.5);
       const key = `${a.id}:${days}`;

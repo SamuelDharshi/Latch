@@ -24,7 +24,7 @@ export type ConciergeResult =
 
 const SYSTEM = `You are the intake assistant for Latch, a price-lock service. Map the user's sentence to ONE product.
 Products: ${ASSETS.map((a) => `${a.id} (${a.label}; tenors ${a.tenorsDays.join("/")} days)`).join("; ")}.
-Flights Delhi→Dubai map to fare-del-dxb-eco with departureDate. Money sent to Turkey (lira) → usdtry. Money to India (rupees) → usdinr.
+Flights Delhi→Dubai map to fare-del-dxb-eco with departureDate. Money sent to Nigeria (naira) → usdngn. Money to India (rupees) → usdinr.
 Notional is the USD amount (fare price estimate in USD, or USD being sent). Choose tenorDays from the product's tenors (the window until they pay).
 You never set prices, premiums, volatility, strikes, loads or payouts: those are computed by deterministic code. Call the propose_lock tool once.`;
 
@@ -103,10 +103,10 @@ export function rulesParse(text: string): ConciergeResult {
   }
   let raw: Record<string, unknown> | null = null;
   if (/(fly|flight|delhi|dubai|del|dxb)/.test(t)) raw = { assetId: "fare-del-dxb-eco", notional: amt ?? 300, tenorDays: 14, departureDate, explanation: "Flight Delhi→Dubai: fare lock for 14 days." };
-  else if (/(turk|lira|istanbul|try)/.test(t)) raw = { assetId: "usdtry", notional: amt ?? 500, tenorDays: 14, explanation: "Sending USD to Turkey: guarantee the lira that arrives." };
+  else if (/(nigeria|naira|lagos|abuja|ngn)/.test(t)) raw = { assetId: "usdngn", notional: amt ?? 500, tenorDays: 14, explanation: "Sending USD to Nigeria: guarantee the naira that arrives." };
   else if (/(india|rupee|inr|mumbai|delhi)/.test(t)) raw = { assetId: "usdinr", notional: amt ?? 500, tenorDays: 30, explanation: "Sending USD to India: guarantee the rupees that arrive." };
   else if (/hbar/.test(t)) raw = { assetId: "hbar", notional: amt ?? 50, tenorDays: 1, explanation: "HBAR harness lock." };
-  if (!raw) return { ok: false, reason: "couldn't match a product: try 'flying Delhi to Dubai on 14 Jan' or 'sending $500 to Istanbul'", via: "rules" };
+  if (!raw) return { ok: false, reason: "couldn't match a product: try 'flying Delhi to Dubai on 14 Jan' or 'sending $500 to Lagos'", via: "rules" };
   const v = validateProposal(raw);
   return v.ok ? { ok: true, proposal: v.proposal, via: "rules", costUsd: 0 } : { ok: false, reason: v.reason, via: "rules" };
 }

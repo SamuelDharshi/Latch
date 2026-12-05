@@ -8,6 +8,8 @@ import { toPrice8, tinybarToWeibar } from "@/lib/units";
 import { observationTypes, readPositions, vaultAbi, vaultAddress, vaultDomain } from "@/lib/vault";
 import { logDecision } from "@/lib/hcs";
 import { pythAtByFeed } from "@/lib/sources";
+import { firstRoundAfter } from "@/lib/sources/chainlink";
+import { assetById } from "@/config/assets";
 import { attestedSource, verifyArchived } from "@/lib/sources/attested";
 import { listProducts, invalidateProducts, type ProductView } from "@/lib/products";
 import { setTexts } from "@/lib/ens";
@@ -31,7 +33,18 @@ export async function settleProduct(p: ProductView): Promise<boolean> {
   if (p.settled || now < p.expiryTs) return false; // never before expiry
   const wallet = agentHederaWallet();
 
-  if (p.sourceKind === "pyth") {
+  if (p.sourceKind === "chainlink") {
+    const src = assetById(p.asset.id).source;
+    if (src.kind !== "chainlink") return false;
+    try {
+      const r = await firstRoundAfter(src.feed, p.expiryTs);
+      if (!r) { await refuse(p, "waiting for the first Chainlink update after expiry", {}); return false; }
+      const tx = await wallet.writeContract({ address: vaultAddress(), abi: vaultAbi, functionName: "settleChainlink", args: [p.productId, r.roundId] });
+      await waitTx(tx);
+      const rungs = p.strikes.filter((k) => (p.direction === "up" ? r.price > k : r.price < k)).length;
+      await logDecision({ kind: "settle", productId: p.productId, tx, inputs: { price: r.price, roundId: r.roundId.toString(), publishTime: r.publishTime, expiryTs: p.expiryTs, source: "chainlink" }, decision: { rungsPaid: rungs, of: p.strikes.length }, why: `${p.slug} settled from Chainlink at ${r.price.toPrecision(6)}, ${r.publishTime - p.expiryTs}s after expiry (${rungs}/${p.strikes.length} rungs pay)` });
+    } catch (e) { await refuse(p, `chainlink settlement failed: ${(e as Error).message.slice(0, 160)}`, {}); return false; }
+  } else if (p.sourceKind === "pyth") {
     let obs;
     try { obs = await pythAtByFeed(p.pythFeedId, p.expiryTs); } catch (e) { await refuse(p, `hermes: ${(e as Error).message}`, {}); return false; }
     const g = observationGuard({ ...obs, expiryTs: p.expiryTs }, CONFIG.maxConfPct, CONFIG.maxLagSecs);
