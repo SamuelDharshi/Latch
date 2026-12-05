@@ -17,7 +17,8 @@
     "buyer": "tsx examples/buyer-agent.ts",
     "whoami": "tsx scripts/whoami.ts",
     "typecheck": "tsc --noEmit",
-    "itest:down": "tsx scripts/integration-down.ts"
+    "itest:down": "tsx scripts/integration-down.ts",
+    "get-usdc": "tsx scripts/get-usdc.ts"
   },
   "devDependencies": {
     "@rolldown/binding-win32-x64-msvc": "^1.3.4",

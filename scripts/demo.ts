@@ -19,7 +19,7 @@ assertTestnets();
 const t0 = Date.now();
 const el = () => `${((Date.now() - t0) / 60000).toFixed(1)}m`;
 const DEMO_SECS = Number(process.env.DEMO_SECS ?? "600");
-const NOTIONAL = Number(process.env.DEMO_NOTIONAL ?? "100");
+const NOTIONAL = Number(process.env.DEMO_NOTIONAL ?? "20");
 
 async function main() {
   console.log(`[${el()}] 1/6 listing a ${DEMO_SECS / 60}-minute HBAR demo product`);
@@ -35,9 +35,9 @@ async function main() {
   console.log(`[${el()}] 2/6 funding demo buyer ${buyer.account.address} (team wallet)`);
   const agent = agentHederaWallet();
   await waitTx(await agent.sendTransaction({ to: buyer.account.address, value: parseEther("5") }));
-  await waitTx(await agent.writeContract({ address: usdAddress(), abi: erc20Abi, functionName: "mint", args: [buyer.account.address, toUnits(500)] }));
+  await waitTx(await agent.writeContract({ address: usdAddress(), abi: erc20Abi, functionName: "transfer", args: [buyer.account.address, toUnits(Number(process.env.DEMO_BUYER_USDC ?? "0.5"))] }));
 
-  console.log(`[${el()}] 3/6 quoting + buying ${NOTIONAL} mUSD`);
+  console.log(`[${el()}] 3/6 quoting + buying ${NOTIONAL} USDC`);
   invalidateProducts();
   const q = await quote(l.productId!, NOTIONAL, { buyer: buyer.account.address, channel: "demo" });
   if (q.status !== "ok") throw new Error(`quote: ${JSON.stringify(q)}`);
@@ -45,7 +45,7 @@ async function main() {
   await waitTx(await buyer.writeContract({ address: usdAddress(), abi: erc20Abi, functionName: "approve", args: [vaultAddress(), BigInt(Q.premium)] }));
   const buyTx = await buyer.writeContract({ address: vaultAddress(), abi: vaultAbi, functionName: "buyLock", args: [Q.productId, BigInt(Q.notional), BigInt(Q.premium), BigInt(Q.validUntil), BigInt(Q.nonce), Q.signature] });
   await waitTx(buyTx);
-  console.log(`   premium ${Q.human.premium.toFixed(4)} mUSD (${(Q.human.premiumPct * 100).toFixed(2)}%)  ${hashscan.tx(buyTx)}`);
+  console.log(`   premium ${Q.human.premium.toFixed(4)} USDC (${(Q.human.premiumPct * 100).toFixed(2)}%)  ${hashscan.tx(buyTx)}`);
 
   console.log(`[${el()}] 4/6 hedging (forced first rebalance so the trade shows even below threshold)`);
   const h = await hedgerCycle(true);

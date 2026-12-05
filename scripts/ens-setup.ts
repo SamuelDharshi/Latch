@@ -8,7 +8,7 @@
 //
 // Prereq (human): register <root> on https://sepolia.app.ens.domains with ENS_OWNER_PRIVATE_KEY's address.
 import "dotenv/config";
-import { createWalletClient, http, decodeEventLog, parseAbi, zeroAddress, type Hex } from "viem";
+import { createWalletClient, http, decodeEventLog, encodeFunctionData, parseAbi, zeroAddress, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 import { assertTestnets, CONFIG, requireEnv } from "@/config";
@@ -23,6 +23,10 @@ const ENS = {
   UserRegistryImpl: "0x9bd8a88719068d09ecee662f36c0e3856708366a",
   PermissionedResolverImpl: "0x115eb53f0c60696633855f90b138178fb40b2b2c",
 } as const satisfies Record<string, Hex>;
+
+// PermissionedResolver needs initialize(grants, calls), unlike the UserRegistry (checked on Sourcify ABI)
+const resolverInit = parseAbi(["function initialize((address account, uint256 roleBitmap)[] grants, bytes[] calls)"]);
+const ALL_ROLES = BigInt("0x" + "1".repeat(64));
 
 const proxyEvent = parseAbi(["event ProxyDeployed(address indexed sender, address indexed proxyAddress, uint256 salt, address implementation)"]);
 
@@ -55,8 +59,8 @@ async function main() {
   console.log("root registry", rootReg);
 
   // 2. team resolver (underwriter + root) and a separate catalogue resolver (agent-writable)
-  const teamResolver = (process.env.ENS_TEAM_RESOLVER as Hex) || deployed(await wait(await v2.deployVerifiableProxy(owner, { factoryAddress: ENS.VerifiableFactory, implAddress: ENS.PermissionedResolverImpl }), "deploy team PermissionedResolver"));
-  const locksResolver = (process.env.ENS_RESOLVER as Hex) || deployed(await wait(await v2.deployVerifiableProxy(owner, { factoryAddress: ENS.VerifiableFactory, implAddress: ENS.PermissionedResolverImpl }), "deploy catalogue PermissionedResolver"));
+  const teamResolver = (process.env.ENS_TEAM_RESOLVER as Hex) || deployed(await wait(await v2.deployVerifiableProxy(owner, { factoryAddress: ENS.VerifiableFactory, implAddress: ENS.PermissionedResolverImpl, callData: encodeFunctionData({ abi: resolverInit, functionName: "initialize", args: [[{ account: owner.account.address, roleBitmap: ALL_ROLES }], []] }) }), "deploy team PermissionedResolver"));
+  const locksResolver = (process.env.ENS_RESOLVER as Hex) || deployed(await wait(await v2.deployVerifiableProxy(owner, { factoryAddress: ENS.VerifiableFactory, implAddress: ENS.PermissionedResolverImpl, callData: encodeFunctionData({ abi: resolverInit, functionName: "initialize", args: [[{ account: owner.account.address, roleBitmap: ALL_ROLES }], []] }) }), "deploy catalogue PermissionedResolver"));
   setEnv({ ENS_ROOT_REGISTRY: rootReg, ENS_TEAM_RESOLVER: teamResolver, ENS_RESOLVER: locksResolver });
 
   // 3. locks.latch.eth with its own registry

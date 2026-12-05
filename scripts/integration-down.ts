@@ -20,7 +20,7 @@ assertTestnets();
 async function main() {
   // real Pyth spot as the reference; ITEST_SPOT overrides it when the Pyth plan lacks FX (the fall is simulated either way)
   const spot = process.env.ITEST_SPOT ? Number(process.env.ITEST_SPOT) : (await pythSource.getSpot("usdtry")).price;
-  const cap = 0.08, n = 4, notional = 500, ttl = 45;
+  const cap = 0.08, n = 4, notional = 20, ttl = 45;
   const ks = mkStrikes("down", spot, cap, n);
   const slug = `itest-usdtry-down-${Date.now()}`;
   const pid = productIdOf(slug);
@@ -36,10 +36,10 @@ async function main() {
   const buyer = createWalletClient({ account: privateKeyToAccount(key), chain: hederaTestnet, transport: http(CONFIG.hederaRpc) });
   const tw = JSON.parse(fs.readFileSync("data/team-wallets.json", "utf8")); tw.wallets.push(buyer.account.address); fs.writeFileSync("data/team-wallets.json", JSON.stringify(tw, null, 2) + "\n");
   await waitTx(await agent.sendTransaction({ to: buyer.account.address, value: parseEther("5") }));
-  await waitTx(await agent.writeContract({ address: usdAddress(), abi: erc20Abi, functionName: "mint", args: [buyer.account.address, toUnits(100)] }));
+  await waitTx(await agent.writeContract({ address: usdAddress(), abi: erc20Abi, functionName: "transfer", args: [buyer.account.address, toUnits(0.2)] }));
 
   const reservedBefore = await hederaPublic.readContract({ address: vaultAddress(), abi: vaultAbi, functionName: "reservedCollateral" });
-  const premium = toUnits(1), validUntil = BigInt(expiry - 5), nonce = BigInt(Date.now());
+  const premium = toUnits(0.1), validUntil = BigInt(expiry - 5), nonce = BigInt(Date.now());
   const sig = await agentAccount().signTypedData({ domain: vaultDomain(), types: quoteTypes, primaryType: "Quote", message: { productId: pid, notional: toUnits(notional), premium, validUntil, nonce } });
   await waitTx(await buyer.writeContract({ address: usdAddress(), abi: erc20Abi, functionName: "approve", args: [vaultAddress(), premium] }));
   const buyTx = await buyer.writeContract({ address: vaultAddress(), abi: vaultAbi, functionName: "buyLock", args: [pid, toUnits(notional), premium, validUntil, nonce, sig] });
