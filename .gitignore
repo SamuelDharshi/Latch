@@ -9,3 +9,7 @@ contracts/broadcast
 *.log
 .vercel
 data/runtime
+
+# local-only skill docs: never commit
+.claude/
+.agents/
