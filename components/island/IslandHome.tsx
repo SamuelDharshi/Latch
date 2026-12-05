@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Coins, Home, Minus, Plane, Plus, RotateCcw, Timer, Volume2, VolumeX, X } from "lucide-react";
+import { Home, Minus, Plane, Plus, RotateCcw, Timer, Volume2, VolumeX, X } from "lucide-react";
 import { Logo } from "../Logo";
 import { LockFlow } from "../LockFlow";
+import { WalletButton } from "../WalletButton";
 import { useCatalogue } from "../useProducts";
 import { burnerAddress } from "@/lib/burner";
 import { DISTRICTS, IDS, districtOf, productsIn, type DistrictId, type Marks } from "./districts";
@@ -19,25 +20,6 @@ const ICON = { airport: Plane, money: Home, demo: Timer };
 const HOME_VIEW: Cam = { x: 0, z: -0.6, zoom: 38 };
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const card = "rounded-[20px] border border-ink/10 bg-surface shadow-[0_8px_30px_rgba(43,35,32,0.12)]";
-
-function Wallet() {
-  const [addr, setAddr] = useState("");
-  const [msg, setMsg] = useState<string | null>(null);
-  useEffect(() => setAddr(burnerAddress()), []);
-  async function faucet() {
-    setMsg("Sending…");
-    const r = await fetch("/api/faucet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: addr }) });
-    const j = await r.json().catch(() => ({}));
-    setMsg(r.ok ? "Funded" : String(j.error ?? "Faucet failed").slice(0, 60));
-    setTimeout(() => setMsg(null), 6000);
-  }
-  return (
-    <div className={`${card} pointer-events-auto flex items-center gap-2 p-2 pl-3`}>
-      {addr && <a className="text-xs underline-offset-2 hover:underline" target="_blank" rel="noreferrer" href={`https://hashscan.io/testnet/account/${addr}`}>{addr.slice(0, 6)}…{addr.slice(-4)}</a>}
-      <button onClick={faucet} disabled={!addr || msg === "Sending…"} className="inline-flex max-w-[220px] items-center gap-1.5 rounded-xl bg-ink px-3 py-1.5 text-left text-xs font-semibold text-surface disabled:opacity-60"><Coins size={14} className="shrink-0" />{msg ?? "Faucet"}</button>
-    </div>
-  );
-}
 
 function Panel({ d, onClose, onLocked }: { d: DistrictId; onClose: () => void; onLocked: () => void }) {
   const { data, error } = useCatalogue();
@@ -140,7 +122,7 @@ export function IslandHome() {
             <h1 className="mt-0.5 text-sm" style={{ fontWeight: 400 }}>Lock today&apos;s price. Pay a little. Buy later.</h1>
           </div>
           <div className="flex flex-col items-end gap-2">
-            <Wallet />
+            <div className={`${card} pointer-events-auto p-2`}><WalletButton /></div>
             <nav className={`${card} pointer-events-auto flex gap-0.5 p-1.5 text-sm font-semibold`}>{([["/positions", "My locks"], ["/agent", "Agent"], ["/stats", "Stats"], ["/how-it-works", "How"], ["/", "World"]] as const).map(([h, t]) => <Link key={h} href={h} className="rounded-xl px-2 py-1 hover:bg-ink/5">{t}</Link>)}</nav>
           </div>
         </header>

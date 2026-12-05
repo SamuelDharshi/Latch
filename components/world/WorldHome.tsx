@@ -9,6 +9,7 @@ import { Flag } from "./Flag";
 import { useRouter } from "next/navigation";
 import { LocksDrawer, type Receipt } from "./LocksDrawer";
 import { HOME, PlacesBar } from "./PlacesBar";
+import { WalletButton } from "../WalletButton";
 import { ReceiptCard } from "./ReceiptCard";
 import { journeyFor } from "./journey";
 import { burnerAddress } from "@/lib/burner";
@@ -129,6 +130,7 @@ export function WorldHome() {
       <button onClick={() => setCard("intro")} className={`${chip} absolute left-4 top-3 z-30 flex w-64 items-center gap-2 px-4 py-3 font-title text-xl font-bold max-md:w-auto`}><Logo className="h-6 w-6 text-lock" />Latch</button>
       <nav className={`${chip} absolute right-4 top-4 z-30 flex items-center gap-1 px-2 py-1.5 text-sm font-semibold max-sm:top-20`}>
         {([["/market", "Market"], ["/positions", "My locks"], ["/agent", "Agent"], ["/stats", "Books"], ["/island", "Island"]] as const).map(([h, t]) => <Link key={h} href={h} className="rounded-lg px-2.5 py-1.5 hover:bg-[#f0e8d8]">{t}</Link>)}
+        <WalletButton className="ml-1" />
       </nav>
       <AnimatePresence>{result && <ReceiptCard receipt={result.receipt} preview={result.preview} onClose={() => setResult(null)} />}</AnimatePresence>
       {!flying && !result && <Ticker />}

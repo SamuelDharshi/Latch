@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
-import { BurnerBadge } from "./BurnerBadge";
+import { WalletButton } from "./WalletButton";
 
 const links = [["/market", "Market"], ["/positions", "My locks"], ["/agent", "Agent"], ["/stats", "Stats"], ["/how-it-works", "How"], ["/", "World"]] as const;
 
@@ -26,7 +26,7 @@ export function Navbar() {
             <Link key={href} href={href} className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 transition hover:text-lock ${path === href ? "font-semibold text-lock" : "text-slate-600"}`}>{text}</Link>
           ))}
         </div>
-        <div className="hidden sm:block"><BurnerBadge /></div>
+        <WalletButton />
       </nav>
     </header>
   );
