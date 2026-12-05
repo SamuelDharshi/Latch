@@ -100,9 +100,11 @@ See [`docs/VERIFIED.md`](docs/VERIFIED.md) for each item with its source and the
 
 | Metric | Value |
 |---|---|
-| Unit tests (TS / Foundry) | 53 / 17 passing |
+| Unit tests (TS / Foundry) | 54 / 18 passing |
 | §5.6 vectors | all reproduced (1e-6 digitals, 1e-4 money) |
-| `npm run demo` wall time | _filled in after the live run_ |
+| `npm run demo` wall time (2026-12-05) | 27.3 min; Chainlink published 973 s after expiry. The PRD target of under 15 min is **not met** with this feed |
+| Demo settlement / claim | [settle](https://hashscan.io/testnet/transaction/0x5d91ea1fc5661259415b3382d764456cd0495f3fc555691f9bee9ffb9a97a35d), [claim](https://hashscan.io/testnet/transaction/0x3088ea4f806d6fd2f5deb4006e658bb2e452f2813053b759802e7b397b5effbd): expected 0.100000 USDC, received 0.100000 |
+| Demo hedge | [SaucerSwap swap](https://hashscan.io/testnet/transaction/0x001fb7bd094c902edf668e05c1ffb13ec8e2a6f8ca7532345aa8388d0bd44a9e) |
 | Locks sold / outside wallets | _see /stats_ |
 | Gas: buyLock / claim (Foundry) | ~240k / see `forge test --gas-report` |
 
