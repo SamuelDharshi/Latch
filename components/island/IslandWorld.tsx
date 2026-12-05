@@ -57,7 +57,7 @@ function Demo({ low }: { low: boolean }) {
 }
 
 /** The underwriter: a round clay body with a padlock motif, standing by its vault. */
-function Agent({ onClick }: { onClick: () => void }) {
+export function Agent({ onClick }: { onClick: () => void }) {
   const body = useRef<THREE.Group>(null), eyes = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
@@ -77,7 +77,7 @@ function Agent({ onClick }: { onClick: () => void }) {
 }
 
 /** The signature moment: a clay padlock drops, squashes and snaps shut. */
-function DropLock({ at, born }: { at: [number, number]; born: number }) {
+export function DropLock({ at, born }: { at: [number, number]; born: number }) {
   const g = useRef<THREE.Group>(null), shackle = useRef<THREE.Group>(null);
   useFrame(() => {
     const t = (performance.now() - born) / 1000;
@@ -92,7 +92,7 @@ function DropLock({ at, born }: { at: [number, number]; born: number }) {
   return <group position={[at[0], 0, at[1]]}><group ref={g} rotation={[0, Math.PI / 4, 0]}><B p={[0, 0, 0]} s={[1.1, 0.9, 0.55]} c={C.terra} r={0.2} /><group ref={shackle}><mesh castShadow><torusGeometry args={[0.34, 0.11, 14, 30, Math.PI]} /><Mat c={C.ink} /></mesh>{[-0.34, 0.34].map((x) => <Cy key={x} p={[x, -0.12, 0]} a={[0.11, 0.11, 0.26]} c={C.ink} />)}</group></group></group>;
 }
 
-const SmallLock = ({ p, open }: { p: P3; open: boolean }) => <group position={p} rotation={[0, Math.PI / 4, 0]}><B p={[0, 0.22, 0]} s={[0.46, 0.38, 0.26]} c={C.terra} r={0.09} /><mesh position={[open ? 0.16 : 0, open ? 0.55 : 0.42, 0]} rotation={[0, 0, open ? -0.5 : 0]} castShadow><torusGeometry args={[0.14, 0.05, 10, 22, Math.PI]} /><Mat c={C.ink} /></mesh>{open && <Cy p={[0.5, 0.1, 0.2]} a={[0.18, 0.18, 0.09]} c={C.gold} />}</group>;
+export const SmallLock = ({ p, open }: { p: P3; open: boolean }) => <group position={p} rotation={[0, Math.PI / 4, 0]}><B p={[0, 0.22, 0]} s={[0.46, 0.38, 0.26]} c={C.terra} r={0.09} /><mesh position={[open ? 0.16 : 0, open ? 0.55 : 0.42, 0]} rotation={[0, 0, open ? -0.5 : 0]} castShadow><torusGeometry args={[0.14, 0.05, 10, 22, Math.PI]} /><Mat c={C.ink} /></mesh>{open && <Cy p={[0.5, 0.1, 0.2]} a={[0.18, 0.18, 0.09]} c={C.gold} />}</group>;
 
 function River({ low }: { low: boolean }) {
   const boat = useRef<THREE.Group>(null), water = useRef<THREE.MeshStandardMaterial>(null);

@@ -18,8 +18,8 @@ type QuoteResp =
 
 const SIGN: Record<string, string> = { INR: "₹", NGN: "₦", JPY: "¥", CNY: "¥", EUR: "€" };
 
-export function LockFlow({ p, data, initial, onLocked }: { p: P; data: Catalogue; initial?: number; onLocked?: () => void }) {
-  const [notional, setNotional] = useState<number>(initial || 20);
+export function LockFlow({ p, data, initial, onLocked }: { p: P; data: Catalogue; initial?: number; onLocked?: (r: { tx: string; fee: number; maxPayout: number; notional: number }) => void }) {
+  const [notional, setNotional] = useState<number>(initial || p.minNotional);
   const [q, setQ] = useState<QuoteResp | null>(null);
   const [requestId, setRequestId] = useState<string | undefined>();
   const [status, setStatus] = useState<string | null>(null);
@@ -52,7 +52,7 @@ export function LockFlow({ p, data, initial, onLocked }: { p: P; data: Catalogue
     setErr(null); setStatus("Preparing…");
     try {
       const h = await buyWithBurner(data.vault, data.usd, q.quote, setStatus);
-      setTx(h); setStatus(null); onLocked?.();
+      setTx(h); setStatus(null); onLocked?.({ tx: h, fee: q.quote.human.premium, maxPayout: q.quote.human.maxPayout, notional });
     } catch (e) {
       setErr((e as Error).message.split("\n")[0].slice(0, 200)); setStatus(null);
     }
@@ -69,7 +69,7 @@ export function LockFlow({ p, data, initial, onLocked }: { p: P; data: Catalogue
         <p className="mt-1">{p.label}, for {timeLeft(p.expiryTs)}. If it moves against you, Latch pays up to ${(notional * p.cap).toFixed(2)}.</p>
         <div className="mt-2"><TxLink hash={tx} /></div>
       </motion.div>
-      {p.route?.origin === "MAA" && <Link href="/world?fly=chennai-dubai" className="btn-ghost w-full">Watch Chennai to Dubai</Link>}
+      {p.route?.origin === "MAA" && <Link href="/?fly=chennai-dubai" className="btn-ghost w-full">Watch Chennai to Dubai</Link>}
       <Link href="/positions" className="btn-primary w-full">See my locks</Link>
     </div>
   );

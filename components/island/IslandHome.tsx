@@ -141,7 +141,7 @@ export function IslandHome() {
           </div>
           <div className="flex flex-col items-end gap-2">
             <Wallet />
-            <nav className={`${card} pointer-events-auto flex gap-0.5 p-1.5 text-sm font-semibold`}>{([["/positions", "My locks"], ["/agent", "Agent"], ["/stats", "Stats"], ["/how-it-works", "How"], ["/world", "World"]] as const).map(([h, t]) => <Link key={h} href={h} className="rounded-xl px-2 py-1 hover:bg-ink/5">{t}</Link>)}</nav>
+            <nav className={`${card} pointer-events-auto flex gap-0.5 p-1.5 text-sm font-semibold`}>{([["/positions", "My locks"], ["/agent", "Agent"], ["/stats", "Stats"], ["/how-it-works", "How"], ["/", "World"]] as const).map(([h, t]) => <Link key={h} href={h} className="rounded-xl px-2 py-1 hover:bg-ink/5">{t}</Link>)}</nav>
           </div>
         </header>
         {!isStatic && (
