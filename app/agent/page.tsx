@@ -1,3 +1,4 @@
+import { Vignette } from "@/components/island/StaticIsland";
 import { readDecisions } from "@/lib/hcs";
 import { CONFIG } from "@/config";
 import { DecisionFeed } from "@/components/DecisionFeed";
@@ -9,6 +10,7 @@ export default async function AgentPage() {
   const decisions = await readDecisions(100).catch(() => []);
   return (
     <div className="page space-y-4">
+      <Vignette show={["agent"]} />
       <div>
         <h1 className="text-2xl font-bold">The underwriter agent</h1>
         <p className="text-sm text-slate-600">Every decision it makes, logged on Hedera.</p>

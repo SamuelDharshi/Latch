@@ -1,6 +1,8 @@
+import { Vignette } from "@/components/island/StaticIsland";
 export default function How() {
   return (
     <article className="page space-y-4">
+      <Vignette show={["airport","demo","agent","money"]} />
       <h1 className="text-2xl font-bold">How Latch works</h1>
 
       <section className="card space-y-2">

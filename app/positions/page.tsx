@@ -1,4 +1,5 @@
 "use client";
+import { Vignette } from "@/components/island/StaticIsland";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { burnerAddress, claimWithBurner } from "@/lib/burner";
@@ -28,6 +29,7 @@ export default function Positions() {
   }
   return (
     <div className="page space-y-3">
+      <Vignette show={["airport","money"]} />
       <h1 className="text-2xl font-bold">My locks</h1>
       {msg && <div className="card text-sm">{msg}</div>}
       {!list && <div className="card animate-pulse text-slate-400">Loading…</div>}

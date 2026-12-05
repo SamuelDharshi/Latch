@@ -1,3 +1,4 @@
+import { Vignette } from "@/components/island/StaticIsland";
 import { computeStats } from "@/agent/ledger";
 import { TxLink } from "@/components/TxLink";
 export const dynamic = "force-dynamic";
@@ -9,6 +10,7 @@ export default async function Stats() {
   try { s = await computeStats(); } catch (e) { return <div className="page">Stats unavailable: {(e as Error).message}</div>; }
   return (
     <div className="page space-y-4">
+      <Vignette show={["agent","money"]} />
       <h1 className="text-2xl font-bold">Books</h1>
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="card"><div className="label">Revenue</div><div className="text-2xl font-bold">{s.revenue.premiums.toFixed(2)}</div><div className="text-xs text-slate-500">USDC premiums · {s.revenue.x402Count} paid x402 quotes</div></div>
