@@ -2,6 +2,8 @@
 import { use, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { motion } from "motion/react";
+import { TxLink } from "@/components/TxLink";
 import { useCatalogue, timeLeft } from "@/components/useProducts";
 import { PayoutDisclosure } from "@/components/PayoutDisclosure";
 import { QuoteBreakdown } from "@/components/QuoteBreakdown";
@@ -26,6 +28,7 @@ export default function LockPage({ params }: { params: Promise<{ productId: stri
   const [tx, setTx] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [poll, setPoll] = useState(0);
+  const [step, setStep] = useState<"amount" | "review">("amount");
 
   useEffect(() => { if (p && !notional) setNotional(p.class === "fx" ? 20 : p.class === "fare" ? 10 : 20); }, [p, notional]);
 
@@ -59,26 +62,26 @@ export default function LockPage({ params }: { params: Promise<{ productId: stri
     }
   }
 
-  if (!data) return <div className="card mt-6 animate-pulse text-slate-400">Loading…</div>;
-  if (!p) return <div className="card mt-6">This lock isn&apos;t live anymore. <Link className="underline" href="/">See live locks</Link></div>;
+  if (!data) return <div className="page"><div className="card animate-pulse text-slate-400">Loading…</div></div>;
+  if (!p) return <div className="page"><div className="card">This lock is no longer live. <Link className="underline" href="/market">Open market</Link></div></div>;
 
   const fx = p.class === "fx";
   const spot = q?.status === "ok" ? q.quote.human.spot : p.createdSpot ?? p.strikes[0];
   const premium = q?.status === "ok" ? q.quote.human.premium : null;
 
   if (tx) return (
-    <div className="mt-6 space-y-3">
-      <div className="card border-lock bg-lock-soft">
-        <div className="text-2xl font-bold">🔒 Locked.</div>
+    <div className="page space-y-3">
+      <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring" }} className="card border-lock bg-lock-soft">
+        <h1 className="text-3xl font-bold">Locked.</h1>
         <p className="mt-1">{p.label}, for {timeLeft(p.expiryTs)}. If it moves against you, Latch pays up to ${(notional * p.cap).toFixed(2)}.</p>
-        <a className="mt-2 inline-block text-sm underline" target="_blank" rel="noreferrer" href={`https://hashscan.io/testnet/transaction/${tx}`}>View on HashScan ↗</a>
-      </div>
+        <div className="mt-2"><TxLink hash={tx} /></div>
+      </motion.div>
       <Link href="/positions" className="btn-primary w-full">See my locks</Link>
     </div>
   );
 
   return (
-    <div className="mt-4 space-y-4">
+    <div className="page space-y-4">
       <div>
         <h1 className="text-2xl font-bold">{p.label}{p.demo && <span className="ml-2 rounded bg-amber-100 px-2 text-sm text-amber-800">DEMO product</span>}</h1>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
@@ -87,7 +90,11 @@ export default function LockPage({ params }: { params: Promise<{ productId: stri
         </div>
       </div>
 
-      <div className="card space-y-3">
+      <div className="flex gap-1 text-sm" role="tablist">
+        {(["amount", "review"] as const).map((s, i) => <button key={s} role="tab" aria-selected={step === s} onClick={() => setStep(s)} className={`rounded-lg px-3 py-1.5 font-medium capitalize ${step === s ? "bg-ink text-white" : "text-slate-600"}`}>{i + 1}. {s}</button>)}
+      </div>
+
+      {step === "amount" && <div className="card space-y-3">
         <label className="label" htmlFor="n">{fx ? "USD you're sending" : p.class === "fare" ? "Fare you want to lock (USD)" : "Amount (USD)"}</label>
         <input id="n" type="number" inputMode="decimal" className="input text-xl" value={notional || ""} min={p.minNotional} max={p.maxNotional} onChange={(e) => { setRequestId(undefined); setNotional(Number(e.target.value)); }} />
         {fx && spot > 0 && (
@@ -96,16 +103,21 @@ export default function LockPage({ params }: { params: Promise<{ productId: stri
         {p.class === "fare" && <p className="text-sm text-slate-600">If the cheapest {p.route?.origin}→{p.route?.destination} economy fare rises, we pay you the difference in cash, up to {(p.cap * 100).toFixed(0)}%.</p>}
         {q?.status === "refused" && <p className="rounded-lg bg-rose-50 p-2 text-sm text-rose-800">The agent declined: {q.reason}</p>}
         {q?.status === "pending-approval" && <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800">This is a large lock, so a human operator must approve it first (request {q.requestId.slice(0, 8)}). This page checks again automatically.</p>}
+        {step === "amount" && <button className="btn-primary w-full text-lg" disabled={q?.status !== "ok"} onClick={() => setStep("review")}>{premium != null ? `Review: fee ${premium.toFixed(2)}` : q ? "Unavailable" : "Getting price…"}</button>}
+      </div>}
+
+      {step === "review" && <div className="card space-y-3">
+        {q?.status !== "ok" && <p className="text-sm text-slate-600">Waiting for a quote…</p>}
         <button className="btn-primary w-full text-lg" disabled={q?.status !== "ok" || !!status} onClick={buy}>
           {status ?? (premium != null ? `Lock for $${premium.toFixed(2)}` : q ? "Unavailable" : "Getting price…")}
         </button>
         {q?.status === "ok" && <p className="text-center text-xs text-slate-500">{(q.quote.human.premiumPct * 100).toFixed(2)}% of the amount. This fee is the most you can lose. The quote is valid for 2 minutes.</p>}
         {err && <p className="rounded-lg bg-rose-50 p-2 text-sm text-rose-800">{err}</p>}
         <p className="text-[11px] text-slate-400">No wallet needed: a testnet wallet in this browser is funded with a little testnet HBAR and USDC.</p>
-      </div>
+      </div>}
 
-      {notional > 0 && spot > 0 && <PayoutDisclosure direction={p.direction} spot={spot} strikes={p.strikes} notional={notional} cap={p.cap} assetClass={p.class} quoteCcy={p.quoteCcy} />}
-      {q?.status === "ok" && <QuoteBreakdown direction={p.direction} spot={spot} strikes={p.strikes} sigma={p.sigma} T={yearsFromSecs(p.expiryTs - Date.now() / 1000)} notional={notional} cap={p.cap} premium={q.quote.human.premium} loadBps={q.quote.human.loadBps} />}
+      {step === "review" && notional > 0 && spot > 0 && <PayoutDisclosure direction={p.direction} spot={spot} strikes={p.strikes} notional={notional} cap={p.cap} assetClass={p.class} quoteCcy={p.quoteCcy} />}
+      {step === "review" && q?.status === "ok" && <QuoteBreakdown direction={p.direction} spot={spot} strikes={p.strikes} sigma={p.sigma} T={yearsFromSecs(p.expiryTs - Date.now() / 1000)} notional={notional} cap={p.cap} premium={q.quote.human.premium} loadBps={q.quote.human.loadBps} />}
       {p.source === "attested" && (
         <p className="card text-xs text-slate-600">
           <b>Trusted operator.</b> Fare locks settle from our agent&apos;s signed observation of a pinned query (route, date, economy, 1 adult, cheapest). The raw evidence is archived and its hash is on Hedera Consensus Service, so anyone can check it. A fare is not one number (availability, booking class), so this carries basis risk.
