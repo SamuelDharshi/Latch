@@ -1,4 +1,4 @@
-import { IslandHome } from "@/components/island/IslandHome";
+import { WorldHome } from "@/components/world/WorldHome";
 export default function Home() {
-  return <IslandHome />;
+  return <WorldHome />;
 }

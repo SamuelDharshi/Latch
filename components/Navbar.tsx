@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
 import { BurnerBadge } from "./BurnerBadge";
 
-const links = [["/market", "Market"], ["/positions", "My locks"], ["/agent", "Agent"], ["/stats", "Stats"], ["/how-it-works", "How"], ["/world", "World"]] as const;
+const links = [["/market", "Market"], ["/positions", "My locks"], ["/agent", "Agent"], ["/stats", "Stats"], ["/how-it-works", "How"], ["/", "World"]] as const;
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -16,7 +16,7 @@ export function Navbar() {
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, [path]);
-  if (path === "/" || path === "/world") return null; // the maps have their own controls
+  if (path === "/" || path === "/island") return null; // the maps have their own controls
   return (
     <header className={`fixed inset-x-0 top-0 z-50 flex justify-center transition-all duration-300 ${scrolled ? "pt-9" : "pt-11"}`}>
       <nav className={`flex w-[min(1100px,calc(100%-1.5rem))] items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 transition-all duration-300 ${scrolled ? "border-ink/10 bg-surface/90 shadow-md backdrop-blur-xl" : "border-transparent"}`}>
