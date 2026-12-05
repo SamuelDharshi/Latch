@@ -11,8 +11,8 @@ const soon = (city: string) => ({ title: city, text: "No lock sold here yet.", c
 export const PLACES: Record<PlaceId, Place> = {
   portugal: { c: [-42, -26], ground: "#d8c3a0", name: "Lisbon", title: "Portugal", text: "The story of Latch, rung by rung.", cta: "About", href: "/about" },
   cannes: { c: [-14, -26], ground: "#ead9b4", name: "Cannes", title: "How it works", text: "The ladder, both directions, and where prices come from.", cta: "Read the docs", href: "/how-it-works" },
-  dubai: { c: [14, -26], ground: "#e8cf9d", name: "Dubai", title: "Flight fares", text: "Delhi to Dubai gets pricier before you book? Latch pays the difference.", cta: "See flight locks", href: "/market" },
-  chennai: { c: [42, -26], ground: "#d9b98c", name: "Chennai", title: "Rupees home", text: "Guarantee the rupees your family receives.", cta: "See money locks", href: "/market" },
+  dubai: { c: [14, -26], ground: "#e8cf9d", name: "Dubai", title: "Flight fares", text: "Chennai or Delhi to Dubai gets pricier before you book? Latch pays the difference.", cta: "See flight locks", href: "/market" },
+  chennai: { c: [42, -26], ground: "#d9b98c", name: "Chennai", title: "Chennai", text: "Lock the Chennai to Dubai fare, or the rupees your family receives.", cta: "See locks", href: "/market" },
   australia: { c: [-42, 0], ground: "#cdbb95", name: "Sydney", ...soon("Australia") },
   newyork: { c: [-14, 0], ground: "#b9b4aa", name: "New York", title: "The agent", text: "It prices, sells, hedges and pays. Every decision is public.", cta: "Watch the agent", href: "/agent" },
   singapore: { c: [14, 0], ground: "#c8c4b0", name: "Singapore", title: "The market", text: "Every lock the agent is selling now.", cta: "Open market", href: "/market" },
@@ -22,6 +22,9 @@ export const PLACES: Record<PlaceId, Place> = {
   china: { c: [14, 26], ground: "#cfc3ad", name: "Shanghai", title: "The books", text: "Premiums in, costs and payouts out, each with a transaction.", cta: "Open books", href: "/stats" },
   tokyo: { c: [42, 26], ground: "#c9c2c0", name: "Tokyo", title: "10-minute demo", text: "An HBAR lock that settles from the Chainlink feed.", cta: "Open market", href: "/market" },
 };
+
+const CODES: Record<PlaceId, string> = { newyork: "us", dubai: "ae", chennai: "in", singapore: "sg", malaysia: "my", tokyo: "jp", china: "cn", cannes: "fr", portugal: "pt", taiwan: "tw", vietnam: "vn", australia: "au" };
+export const flagOf = (id: PlaceId) => `/flags/${CODES[id]}.svg`;
 
 export const IDS = Object.keys(PLACES) as PlaceId[];
 export const spotOf = (id: PlaceId): V => [PLACES[id].c[0] + SPOT[0], PLACES[id].c[1] + SPOT[1]];

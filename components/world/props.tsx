@@ -1,6 +1,7 @@
 "use client";
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useContext, useMemo, useRef } from "react";
+import { Night } from "./night";
 import * as THREE from "three";
 
 export type P3 = [number, number, number];
@@ -22,17 +23,31 @@ function windowTexture(wall: string, glass: string, lit: string) {
   return t;
 }
 
+/** Only the lit windows, used as the glow map after dark. */
+function glowTexture(seed: number) {
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 64;
+  const g = cv.getContext("2d")!;
+  g.fillStyle = "#000"; g.fillRect(0, 0, 64, 64);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if ((x * 5 + y * 3 + seed) % 7 < 4) { g.fillStyle = "#ffffff"; g.fillRect(x * 16 + 4, y * 16 + 3, 8, 10); }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
 /** A building block with a real window grid. */
 export function Tower({ p, s, wall, glass = "#2f4a5c", lit = "#ffd983", roof }: { p: P3; s: P3; wall: string; glass?: string; lit?: string; roof?: string }) {
   const [w, h, d] = s;
-  const [mx, mz] = useMemo(() => {
-    const make = (wide: number) => { const t = windowTexture(wall, glass, lit); t.repeat.set(Math.max(1, Math.round(wide / 1.4)), Math.max(1, Math.round(h / 1.6))); return t; };
-    return [make(d), make(w)];
+  const night = useContext(Night);
+  const [mx, mz, gx, gz] = useMemo(() => {
+    const fit = (t: THREE.CanvasTexture, wide: number) => { t.repeat.set(Math.max(1, Math.round(wide / 1.4)), Math.max(1, Math.round(h / 1.6))); return t; };
+    const seed = Math.round(w * 7 + h * 3);
+    return [fit(windowTexture(wall, glass, lit), d), fit(windowTexture(wall, glass, lit), w), fit(glowTexture(seed), d), fit(glowTexture(seed + 2), w)];
   }, [w, h, d, wall, glass, lit]);
   return <group position={p}>
     <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
       <boxGeometry args={s} />
-      {[mx, mx, null, null, mz, mz].map((t, i) => <meshStandardMaterial key={i} attach={`material-${i}`} map={t ?? undefined} color={t ? "#ffffff" : roof ?? wall} roughness={0.7} />)}
+      {[mx, mx, null, null, mz, mz].map((t, i) => <meshStandardMaterial key={`${i}${night}`} attach={`material-${i}`} map={t ?? undefined} color={t ? "#ffffff" : roof ?? wall} roughness={0.7} emissive={night && t ? lit : "#000000"} emissiveMap={night && t ? (i < 2 ? gx : gz) : null} emissiveIntensity={1.15} />)}
     </mesh>
     <Box p={[0, h + 0.1, 0]} s={[w * 0.5, 0.2, d * 0.5]} c={roof ?? "#6c6a66"} />
   </group>;
@@ -141,7 +156,7 @@ function Boat({ r, speed, phase, c }: { r: number; speed: number; phase: number;
   return <group ref={g}><Box p={[0, 0, 0]} s={[2, 0.4, 0.8]} c={c} /><Box p={[-0.3, 0.4, 0]} s={[0.8, 0.4, 0.55]} c="#f4efe4" /><mesh position={[-1.7, -0.16, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[1.8, 0.5]} /><meshBasicMaterial color="#e6f4f2" transparent opacity={0.45} /></mesh></group>;
 }
 
-export function Water() {
+export function Water({ night = false }: { night?: boolean }) {
   const tex = useMemo(() => {
     const cv = document.createElement("canvas"); cv.width = cv.height = 256;
     const g = cv.getContext("2d")!; g.fillStyle = "#3f7f95"; g.fillRect(0, 0, 256, 256);
@@ -150,7 +165,7 @@ export function Water() {
   }, []);
   useFrame(({ clock }) => { tex.offset.set(clock.elapsedTime * 0.006, Math.sin(clock.elapsedTime * 0.3) * 0.01); });
   return <>
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.35, 0]} receiveShadow><planeGeometry args={[600, 600]} /><meshStandardMaterial map={tex} roughness={0.45} metalness={0.1} /></mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.35, 0]} receiveShadow><planeGeometry args={[600, 600]} /><meshStandardMaterial map={tex} color={night ? "#6f86b8" : "#ffffff"} roughness={0.45} metalness={0.1} /></mesh>
     <Boat r={27} speed={0.06} phase={0} c="#c4553a" /><Boat r={45} speed={-0.035} phase={2.4} c="#2f4a52" /><Boat r={62} speed={0.025} phase={4} c="#e8b730" />
   </>;
 }
