@@ -98,7 +98,7 @@ export default function World({ paused, counts, drop, onAgent, night, state, zoo
       <Html position={[0, -60, 0]}><span /></Html>
       {IDS.map((id) => (
         <Html key={id} position={[PLACES[id].c[0] + 3, 4.5, PLACES[id].c[1] + 4]} center zIndexRange={[20, 0]}>
-          <button onClick={() => onGo(id)} className="flex w-max items-center gap-1.5 whitespace-nowrap rounded-xl border-b-4 border-[#d5c4a8] bg-[#f4ece0] px-2.5 py-1.5 text-xs font-bold text-[#2b2320] shadow-lg transition hover:-translate-y-1 hover:bg-white">
+          <button onClick={() => onGo(id)} className="flex w-max items-center gap-1.5 whitespace-nowrap rounded-xl border-b-4 border-[#d5c4a8] bg-[#f4ece0] px-3.5 py-2 text-sm font-bold text-[#2b2320] shadow-lg transition hover:-translate-y-1 hover:bg-white">
             <Flag id={id} /><span className="text-left">{PLACES[id].name}<PinRate id={id} /></span>{seen.has(id) && <span className="h-1.5 w-1.5 rounded-full bg-lock" />}
           </button>
         </Html>))}
