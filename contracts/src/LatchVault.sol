@@ -7,6 +7,11 @@ import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import {IPyth, PythStructs} from "./IPyth.sol";
 
+/// Hedera HTS tokens (e.g. Circle USDC 0.0.429274) expose HIP-719 association on the token address.
+interface IHRC719 {
+    function associate() external returns (uint256);
+}
+
 /// @title LatchVault: fully collateralised price-lock ladders, underwritten by an agent.
 /// @notice Invariant: usd.balanceOf(this) >= reservedCollateral, always.
 ///         Every lock reserves its maximum payout (notional * cap) at purchase.
@@ -107,6 +112,14 @@ contract LatchVault is EIP712 {
     }
 
     // ───────────────────────── admin ─────────────────────────
+
+    error AssociationFailed();
+
+    /// @notice The vault must be associated with the HTS settlement token before it can hold it.
+    function associateUsd() external onlyAdmin {
+        uint256 code = IHRC719(address(usd)).associate();
+        if (code != 22 && code != 194) revert AssociationFailed(); // SUCCESS | already associated
+    }
 
     function setPaused(bool p) external onlyAdmin {
         paused = p;

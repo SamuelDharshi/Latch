@@ -4,7 +4,7 @@ pragma solidity ^0.8.24;
 import {Test} from "forge-std/Test.sol";
 import {StdInvariant} from "forge-std/StdInvariant.sol";
 import {LatchVault} from "../src/LatchVault.sol";
-import {MockUSD} from "../src/MockUSD.sol";
+import {MockUSD} from "./mocks/MockUSD.sol";
 import {IPyth, PythStructs} from "../src/IPyth.sol";
 
 contract MockPyth is IPyth {
