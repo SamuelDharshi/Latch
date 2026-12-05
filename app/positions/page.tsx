@@ -27,7 +27,7 @@ export default function Positions() {
     try { const tx = await claimWithBurner(vault, id); setMsg(`Claimed. tx ${tx.slice(0, 10)}…`); await load(); } catch (e) { setMsg((e as Error).message.split("\n")[0]); } finally { setBusy(null); }
   }
   return (
-    <div className="mt-4 space-y-3">
+    <div className="page space-y-3">
       <h1 className="text-2xl font-bold">My locks</h1>
       {msg && <div className="card text-sm">{msg}</div>}
       {!list && <div className="card animate-pulse text-slate-400">Loading…</div>}

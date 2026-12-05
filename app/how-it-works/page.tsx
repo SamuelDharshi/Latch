@@ -1,6 +1,6 @@
 export default function How() {
   return (
-    <article className="prose-sm mt-4 space-y-4">
+    <article className="page space-y-4">
       <h1 className="text-2xl font-bold">How Latch works</h1>
 
       <section className="card space-y-2">
