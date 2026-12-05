@@ -61,7 +61,8 @@ export function latestArchived(assetId: string): { ts: number; raw: string } | n
 /** Operator manual attestation (PRD §8.3 option 2). */
 export function recordManual(input: Omit<z.infer<typeof manualSchema>, "kind" | "observedAt">): Observation {
   const observedAt = Math.floor(Date.now() / 1000);
-  const payload = manualSchema.parse({ kind: "manual", observedAt, ...input });
+  const route = assetById(input.assetId).route;
+  const payload = manualSchema.parse({ kind: "manual", observedAt, ...input, query: { ...(route ? { origin: route.origin, destination: route.destination } : {}), ...input.query } });
   const raw = JSON.stringify(payload, null, 2);
   const { evidence } = archive(input.assetId, observedAt, raw);
   return { price: payload.price, conf: 0, publishTime: observedAt, sourceKind: "attested", query: payload.query, evidence };

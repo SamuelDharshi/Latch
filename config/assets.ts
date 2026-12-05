@@ -27,6 +27,12 @@ export const CHAINLINK_HBAR_USD = "0x59bC155EB6c6C415fE43255aF66EcF0523c92B4a" a
 
 export const ASSETS: AssetConfig[] = [
   {
+    id: "fare-maa-dxb-eco", label: "Chennai → Dubai, economy", class: "fare", direction: "up",
+    source: { kind: "attested", adapter: "fare-v1" },
+    sigma: 0.35, cap: 0.25, rungCount: 5, tenorsDays: [7, 14], minNotional: 5, maxNotional: 1000,
+    tier: "primary", route: { origin: "MAA", destination: "DXB", cabin: "economy" },
+  },
+  {
     id: "fare-del-dxb-eco", label: "Delhi → Dubai, economy", class: "fare", direction: "up",
     source: { kind: "attested", adapter: "fare-v1" },
     sigma: 0.35, cap: 0.25, rungCount: 5, tenorsDays: [7, 14], minNotional: 5, maxNotional: 1000,

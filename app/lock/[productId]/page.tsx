@@ -76,6 +76,7 @@ export default function LockPage({ params }: { params: Promise<{ productId: stri
         <p className="mt-1">{p.label}, for {timeLeft(p.expiryTs)}. If it moves against you, Latch pays up to ${(notional * p.cap).toFixed(2)}.</p>
         <div className="mt-2"><TxLink hash={tx} /></div>
       </motion.div>
+      {p.route?.origin === "MAA" && <Link href="/?fly=chennai-dubai" className="btn-ghost w-full">Watch Chennai to Dubai</Link>}
       <Link href="/positions" className="btn-primary w-full">See my locks</Link>
     </div>
   );

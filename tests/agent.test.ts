@@ -25,6 +25,8 @@ describe("concierge schema (PRD §6.2)", () => {
     const f = rulesParse("flying Delhi to Dubai on 14 Jan");
     expect(f.ok && f.proposal.assetId).toBe("fare-del-dxb-eco");
     expect(f.ok && f.proposal.departureDate).toMatch(/-01-14$/);
+    const m = rulesParse("flying Chennai to Dubai on 14 Jan");
+    expect(m.ok && m.proposal.assetId).toBe("fare-maa-dxb-eco");
     const t = rulesParse("sending $500 to Lagos");
     expect(t.ok && t.proposal.assetId).toBe("usdngn");
     expect(t.ok && t.proposal.notional).toBe(500);
