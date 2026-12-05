@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { TxLink } from "./TxLink";
 
 type D = { kind: string; why: string; ts: number; tx?: string; productId?: string; evidence?: string; seq?: number; decision?: Record<string, unknown>; inputs?: Record<string, unknown> };
 const color: Record<string, string> = { quote: "bg-teal-50 text-teal-800", refuse: "bg-rose-50 text-rose-800", list: "bg-indigo-50 text-indigo-800", hedge: "bg-violet-50 text-violet-800", settle: "bg-emerald-50 text-emerald-800", payout: "bg-emerald-50 text-emerald-800", ledger: "bg-slate-100 text-slate-700", "approval-request": "bg-amber-50 text-amber-800", approval: "bg-amber-50 text-amber-800", attest: "bg-amber-50 text-amber-800", proposal: "bg-sky-50 text-sky-800" };
@@ -33,7 +34,7 @@ export function DecisionFeed({ initial, topic }: { initial: D[]; topic?: string 
             </div>
             <div className="mt-1">{d.why}</div>
             <div className="mt-1 flex flex-wrap gap-3 text-xs">
-              {d.tx && <a className="text-lock underline" target="_blank" rel="noreferrer" href={d.tx.startsWith("0x") ? `https://hashscan.io/testnet/transaction/${d.tx}` : `https://hashscan.io/testnet/transaction/${d.tx}`}>tx ↗</a>}
+              {d.tx && <TxLink hash={d.tx} />}
               {d.evidence && <span className="mono text-slate-400">{d.evidence.slice(0, 22)}…</span>}
             </div>
           </li>

@@ -1,14 +1,15 @@
 import { computeStats } from "@/agent/ledger";
+import { TxLink } from "@/components/TxLink";
 export const dynamic = "force-dynamic";
 
-const tx = (h?: string) => (h ? <a className="text-lock underline" target="_blank" rel="noreferrer" href={`https://hashscan.io/testnet/transaction/${h}`}>tx ↗</a> : null);
+const tx = (h?: string) => (h ? <TxLink hash={h} /> : null);
 
 export default async function Stats() {
   let s;
-  try { s = await computeStats(); } catch (e) { return <div className="card mt-6">Stats unavailable: {(e as Error).message}</div>; }
+  try { s = await computeStats(); } catch (e) { return <div className="page">Stats unavailable: {(e as Error).message}</div>; }
   return (
-    <div className="mt-4 space-y-4">
-      <h1 className="text-2xl font-bold">Stats: the agent&apos;s books</h1>
+    <div className="page space-y-4">
+      <h1 className="text-2xl font-bold">Books</h1>
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="card"><div className="label">Revenue</div><div className="text-2xl font-bold">{s.revenue.premiums.toFixed(2)}</div><div className="text-xs text-slate-500">USDC premiums · {s.revenue.x402Count} paid x402 quotes</div></div>
         <div className="card"><div className="label">Costs + payouts</div><div className="text-2xl font-bold">{(s.costs.total + s.payouts).toFixed(2)}</div><div className="text-xs text-slate-500">payouts {s.payouts.toFixed(2)} · inputs {s.costs.total.toFixed(4)}</div></div>
@@ -22,7 +23,7 @@ export default async function Stats() {
         <div className="label mb-2">Ledger lines</div>
         <ul className="space-y-1">
           {s.lines.buys.map((b) => <li key={b.tx}>+{b.premium.toFixed(4)} premium from <span className="mono">{b.owner.slice(0, 8)}</span> {b.outside ? <b className="text-emerald-700">outside</b> : <span className="text-slate-400">team</span>} {tx(b.tx)}</li>)}
-          {s.lines.x402.map((x, i) => <li key={`x${i}`}>+{x.amount} {x.unit} x402 fee: {x.memo} {x.tx && <a className="text-lock underline" target="_blank" rel="noreferrer" href={`https://hashscan.io/testnet/transaction/${x.tx}`}>tx ↗</a>}</li>)}
+          {s.lines.x402.map((x, i) => <li key={`x${i}`}>+{x.amount} {x.unit} x402 fee: {x.memo} {tx(x.tx)}</li>)}
           {s.lines.claims.map((c) => <li key={c.tx}>−{c.payout.toFixed(4)} payout to <span className="mono">{c.owner.slice(0, 8)}</span> {tx(c.tx)}</li>)}
           {s.lines.costs.map((c, i) => <li key={`c${i}`}>−{c.usd.toFixed(5)} {c.kind}: {c.memo}</li>)}
           {s.lines.costPayments.map((c, i) => <li key={`p${i}`}>paid {c.usd.toFixed(4)} accrued costs from treasury {tx(c.tx)}</li>)}
