@@ -16,6 +16,7 @@ import { setTexts } from "@/lib/ens";
 import { refreshLiveList } from "./lister";
 
 const firstFail = new Map<string, number>();
+const waiting = new Set<string>();
 const lastRefuseLog = new Map<string, number>();
 const CLAIM_GRACE_SECS = Number(process.env.CLAIM_GRACE_SECS ?? "300");
 
@@ -38,7 +39,7 @@ export async function settleProduct(p: ProductView): Promise<boolean> {
     if (src.kind !== "chainlink") return false;
     try {
       const r = await firstRoundAfter(src.feed, p.expiryTs);
-      if (!r) { await refuse(p, "waiting for the first Chainlink update after expiry", {}); return false; }
+      if (!r) { if (!waiting.has(p.productId)) { waiting.add(p.productId); await refuse(p, "waiting for the first Chainlink update after expiry", {}); } return false; }
       const tx = await wallet.writeContract({ address: vaultAddress(), abi: vaultAbi, functionName: "settleChainlink", args: [p.productId, r.roundId] });
       await waitTx(tx);
       const rungs = p.strikes.filter((k) => (p.direction === "up" ? r.price > k : r.price < k)).length;
