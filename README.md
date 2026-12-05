@@ -111,10 +111,10 @@ See [`docs/VERIFIED.md`](docs/VERIFIED.md) for each item with its source and the
 | What | Link |
 |---|---|
 | Agent account | https://hashscan.io/testnet/account/0x6D841F79E83E4274eF4B6db14E557E8aae244f5e |
-| LatchVault | https://hashscan.io/testnet/contract/0x42742ad66516d1ddac03bad74e838608f64b7997 |
+| LatchVault | https://hashscan.io/testnet/contract/0xdf712068827d244093be8c4c65406eb0aded7ac2 |
 | USDC (Circle testnet) | https://hashscan.io/testnet/token/0.0.429274 |
 | HCS topic | https://hashscan.io/testnet/topic/0.0.11742235 |
-| underwriter.latch.eth | _after `npm run ens:setup`_ |
+| underwriter.latch.eth | https://sepolia.app.ens.domains/underwriter.latch.eth |
 
 ## AI attribution
 
