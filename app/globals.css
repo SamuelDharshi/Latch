@@ -2,7 +2,7 @@
 
 @theme inline {
   --color-ink: #0b1220;
-  --color-paper: #f4f6f5;
+  --color-paper: #f3ecde;
   --color-lock: #0f766e;
   --color-lock-bright: #14b8a6;
   --color-lock-soft: #ccfbf1;
@@ -16,8 +16,8 @@
 body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); }
 h1, h2, h3 { font-family: var(--font-title); letter-spacing: -0.02em; }
 
-@utility card { @apply rounded-2xl bg-white border border-slate-200/80 p-5; }
-@utility btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold transition duration-200 bg-lock text-white hover:bg-teal-800 active:scale-[0.98] disabled:opacity-50; }
+@utility card { @apply rounded-2xl bg-[#fbf7ef] border border-[#e6dcc8] border-b-4 p-5; }
+@utility btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-teal-950 px-5 py-3 font-semibold transition duration-200 bg-lock text-white hover:bg-teal-800 active:translate-y-0.5 active:border-b-2 disabled:opacity-50; }
 @utility btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold transition duration-200 border border-slate-300 bg-white/70 hover:bg-white active:scale-[0.98] disabled:opacity-50; }
 @utility input { @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base outline-none focus:border-lock; }
 @utility label { @apply text-xs font-semibold uppercase tracking-wide text-slate-500; }
