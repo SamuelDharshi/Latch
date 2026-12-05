@@ -1,25 +1,39 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-ink: #0b1220;
-  --color-paper: #f3ecde;
-  --color-lock: #0f766e;
-  --color-lock-bright: #14b8a6;
-  --color-lock-soft: #ccfbf1;
-  --color-warn: #b45309;
-  --font-sans: var(--f-sub), ui-sans-serif, system-ui, sans-serif;
-  --font-title: var(--f-title), ui-sans-serif, sans-serif;
-  --font-hero: var(--font-geist-pixel-square), var(--f-title), sans-serif;
+  --color-ink: #2b2320;
+  --color-sand: #e9dcc8;
+  --color-surface: #f4ece0;
+  --color-paper: #e9dcc8;
+  --color-terra: #c4704b;
+  --color-olive: #7a8450;
+  --color-clay: #7a4d31;
+  --color-sky: #a9c2c9;
+  /* terracotta darkened so white button text meets AA */
+  --color-lock: #99502f;
+  --color-lock-bright: #c4704b;
+  --color-lock-soft: #efd9c9;
+  --color-warn: #8a4b12;
+  --font-sans: var(--f-ui), "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-title: var(--f-ui), "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-hero: var(--f-ui), system-ui, sans-serif;
   --font-mono: var(--f-num), ui-monospace, monospace;
 }
 
-body { background: linear-gradient(180deg, #8fbcc4 0, var(--color-paper) 420px) no-repeat var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); }
-h1, h2, h3 { font-family: var(--font-title); letter-spacing: -0.02em; }
+body { background: var(--color-sand); color: var(--color-ink); font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 
-@utility card { @apply rounded-2xl bg-[#fbf7ef] border border-[#e6dcc8] border-b-4 p-5; }
-@utility btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-teal-950 px-5 py-3 font-semibold transition duration-200 bg-lock text-white hover:bg-teal-800 active:translate-y-0.5 active:border-b-2 disabled:opacity-50; }
-@utility btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold transition duration-200 border border-slate-300 bg-white/70 hover:bg-white active:scale-[0.98] disabled:opacity-50; }
-@utility input { @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base outline-none focus:border-lock; }
-@utility label { @apply text-xs font-semibold uppercase tracking-wide text-slate-500; }
+@utility card { @apply rounded-[18px] bg-surface border border-ink/10 shadow-[0_6px_24px_rgba(43,35,32,0.08)] p-5; }
+@utility btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 font-semibold transition duration-200 bg-lock text-white hover:brightness-110 active:scale-[0.98] disabled:opacity-60; }
+@utility btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 font-semibold transition duration-200 border border-ink/15 bg-surface hover:bg-white active:scale-[0.98] disabled:opacity-60; }
+@utility input { @apply w-full rounded-2xl border border-ink/15 bg-white px-3 py-3 text-base outline-none focus:border-lock; }
+@utility label { @apply text-xs font-semibold uppercase tracking-wide text-clay; }
 @utility mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-@utility page { @apply mx-auto w-full max-w-3xl px-4 pt-28 pb-20; }
+@utility page { @apply mx-auto w-full max-w-3xl px-4 pt-32 pb-16; }
+
+@keyframes bob { 50% { transform: translateY(-6px); } }
+.bob { animation: bob 3s ease-in-out infinite; }
+@keyframes ticker { to { transform: translateX(-50%); } }
+.ticker { animation: ticker 45s linear infinite; }
+.ticker:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ticker, .bob { animation: none; } }
