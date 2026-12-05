@@ -41,7 +41,7 @@ export function validateProposal(raw: unknown): { ok: true; proposal: Proposal }
 export async function parseIntent(text: string): Promise<ConciergeResult> {
   // dedicated key so the app never picks up an unrelated ANTHROPIC_API_KEY from the shell
   const apiKey = process.env.LLM_API_KEY;
-  if (!apiKey) return rulesParse(text);
+  if (!apiKey) return process.env.X402_CONCIERGE === "off" || !process.env.AGENT_PRIVATE_KEY ? rulesParse(text) : paidParse(text);
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const client = new Anthropic({ apiKey });
   const today = new Date().toISOString().slice(0, 10);
@@ -84,6 +84,27 @@ export async function parseIntent(text: string): Promise<ConciergeResult> {
     return { ok: false, reason: v.reason, via: "llm", raw };
   }
   return { ok: true, proposal: v.proposal, via: "llm", costUsd };
+}
+
+/** The same intake through a third-party model paid per call over x402. Same strict schema; rules as fallback. */
+async function paidParse(text: string): Promise<ConciergeResult> {
+  try {
+    const { think } = await import("./inputs");
+    const { text: out } = await think(
+      SYSTEM.replace("Call the propose_lock tool once.", "Reply with ONLY one JSON object with keys assetId, notional, tenorDays, departureDate (flights only), explanation. No other keys.") + ` Today is ${new Date().toISOString().slice(0, 10)}.`,
+      text.slice(0, 300), "concierge intake", 700,
+    );
+    const json = out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1);
+    const raw = JSON.parse(json);
+    if (raw.departureDate === null || raw.departureDate === "") delete raw.departureDate;
+    const v = validateProposal(raw);
+    if (v.ok) return { ok: true, proposal: v.proposal, via: "llm", costUsd: 0.003 };
+    await logDecision({ kind: "refuse", inputs: { text: text.slice(0, 120), raw }, why: `LLM proposal rejected by schema: ${v.reason}` });
+    return rulesParse(text);
+  } catch (e) {
+    console.error("[concierge] paid inference unavailable:", (e as Error).message.slice(0, 120));
+    return rulesParse(text);
+  }
 }
 
 /** Deterministic fallback when no LLM key is configured (labelled as such in the UI). */

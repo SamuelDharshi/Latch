@@ -9,6 +9,7 @@ import { erc20Abi, readPositions } from "@/lib/vault";
 import { listProducts } from "@/lib/products";
 import { assetSpot } from "@/lib/sources/spot";
 import { logDecision, readAllDecisions } from "@/lib/hcs";
+import { marketSecondOpinion } from "./inputs";
 
 const routerAbi = parseAbi([
   "function getAmountsOut(uint256 amountIn, address[] path) view returns (uint256[] amounts)",
@@ -58,6 +59,11 @@ export async function hedgerCycle(force = false) {
   const diffUsd = diffHbar * spot;
   if (!force && Math.abs(diffUsd) <= CONFIG.hedgeThreshold) return null;
   if (Math.abs(diffHbar) < 0.01) return null;
+  // before trading, buy an independent price from a third party (x402) and let it veto the trade
+  if (process.env.X402_PRETRADE !== "off") {
+    const second = await marketSecondOpinion(spot, "pre-hedge check");
+    if (!second.ok) return logDecision({ kind: "refuse", inputs: { spot, deltaUsd, paidDataTx: second.tx }, why: `hedge not executed: ${second.reason}` });
+  }
   await ensureAssociated();
 
   const w = agentHederaWallet();
