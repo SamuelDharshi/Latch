@@ -8,15 +8,15 @@ import { cheapest } from "@/lib/sources/adapters/fare-v1";
 
 describe("concierge schema (PRD §6.2)", () => {
   it("accepts a clean proposal", () => {
-    expect(validateProposal({ assetId: "usdtry", notional: 500, tenorDays: 14, explanation: "x" }).ok).toBe(true);
+    expect(validateProposal({ assetId: "usdngn", notional: 500, tenorDays: 14, explanation: "x" }).ok).toBe(true);
   });
   it.each(["premium", "sigma", "loadBps", "strikes", "payout", "side"])("rejects an LLM output that sets %s", (k) => {
-    const r = validateProposal({ assetId: "usdtry", notional: 500, tenorDays: 14, explanation: "x", [k]: 0.01 });
+    const r = validateProposal({ assetId: "usdngn", notional: 500, tenorDays: 14, explanation: "x", [k]: 0.01 });
     expect(r.ok).toBe(false);
   });
   it("rejects unknown products and tenors", () => {
     expect(validateProposal({ assetId: "gold", notional: 500, tenorDays: 14, explanation: "x" }).ok).toBe(false);
-    expect(validateProposal({ assetId: "usdtry", notional: 500, tenorDays: 9, explanation: "x" }).ok).toBe(false);
+    expect(validateProposal({ assetId: "usdngn", notional: 500, tenorDays: 9, explanation: "x" }).ok).toBe(false);
   });
   it("fare needs a departure date", () => {
     expect(validateProposal({ assetId: "fare-del-dxb-eco", notional: 300, tenorDays: 14, explanation: "x" }).ok).toBe(false);
@@ -25,8 +25,8 @@ describe("concierge schema (PRD §6.2)", () => {
     const f = rulesParse("flying Delhi to Dubai on 14 Jan");
     expect(f.ok && f.proposal.assetId).toBe("fare-del-dxb-eco");
     expect(f.ok && f.proposal.departureDate).toMatch(/-01-14$/);
-    const t = rulesParse("sending $500 to Istanbul");
-    expect(t.ok && t.proposal.assetId).toBe("usdtry");
+    const t = rulesParse("sending $500 to Lagos");
+    expect(t.ok && t.proposal.assetId).toBe("usdngn");
     expect(t.ok && t.proposal.notional).toBe(500);
   });
 });
@@ -59,5 +59,14 @@ describe("attested evidence (PRD §8.5)", () => {
   it("fare-v1 picks the cheapest from a provider payload", () => {
     expect(cheapest({ search_metadata: { id: "x", status: "Success" }, best_flights: [{ price: 310 }], other_flights: [{ price: 287 }, { price: 402 }] })).toBe(287);
     expect(() => cheapest({ search_metadata: { id: "x", status: "Success" } })).toThrow();
+  });
+});
+
+import { rateOf } from "@/lib/sources/adapters/fx-coinbase";
+describe("fx-coinbase payload", () => {
+  it("reads a rate and rejects a missing one", () => {
+    const p = { data: { currency: "USD", rates: { NGN: "1358.83" } } };
+    expect(rateOf(p, "NGN")).toBe(1358.83);
+    expect(() => rateOf(p, "INR")).toThrow();
   });
 });

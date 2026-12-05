@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 export type P = {
   productId: `0x${string}`; slug: string; ensName?: string; label: string; assetId: string; class: string; direction: "up" | "down";
-  source: "pyth" | "attested"; expiryTs: number; strikes: number[]; cap: number; sigma: number; rungCount: number; demo: boolean;
+  source: "pyth" | "attested" | "chainlink"; expiryTs: number; strikes: number[]; cap: number; sigma: number; rungCount: number; demo: boolean;
   settled: boolean; settlementPrice: number; tier: string; minNotional: number; maxNotional: number; quoteCcy?: string;
   discoveredVia: string; createdSpot?: number; route?: { origin: string; destination: string };
 };

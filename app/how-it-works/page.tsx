@@ -33,9 +33,9 @@ export default function How() {
 
       <section className="card space-y-2">
         <h2 className="font-semibold">Where prices come from</h2>
-        <p><b>Remittance and HBAR locks settle from the public Pyth oracle, on-chain.</b> Anyone can call <span className="mono">settlePyth</span> with a signed Pyth update from the window just after expiry.</p>
-        <p className="rounded-xl bg-amber-50 p-3 text-amber-900"><b>Fare locks settle from our agent&apos;s signed observations.</b> The raw evidence is published and its hash is on Hedera Consensus Service, so anyone can check our work. That is a trusted operator, not a trustless oracle. Productionising it needs a multi-source median and a dispute window.</p>
-        <p>The USD/NGN corridor in our original plan has no Pyth feed, so we lock USD/TRY (Turkish lira), the most volatile remittance corridor Pyth lists. The rupee is a managed float: a two-week lock costs about 0.48%, below our 0.5% floor, so the agent refuses that tenor and offers 30/90 days instead. Nearly free, but the pain it removes is small.</p>
+        <p><b>HBAR locks settle from the Chainlink HBAR/USD feed, on-chain.</b> Anyone can call <span className="mono">settleChainlink</span>, and only one round qualifies: the first update after expiry. Chainlink updates on price movement, so this can take up to about an hour.</p>
+        <p className="rounded-xl bg-amber-50 p-3 text-amber-900"><b>Remittance and fare locks settle from our agent&apos;s signed observations</b> (Coinbase public rates; a pinned fare query). The raw evidence is archived and its hash is on Hedera Consensus Service. That is a trusted operator, not a trustless oracle. Productionising it needs a multi-source median and a dispute window.</p>
+        <p>The rupee is a managed float: a two-week lock costs about 0.48%, below our 0.5% floor, so the agent refuses that tenor and offers 30 and 90 days instead.</p>
       </section>
 
       <section className="card space-y-2">

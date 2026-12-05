@@ -98,7 +98,7 @@ export default function LockPage({ params }: { params: Promise<{ productId: stri
         <label className="label" htmlFor="n">{fx ? "USD you're sending" : p.class === "fare" ? "Fare you want to lock (USD)" : "Amount (USD)"}</label>
         <input id="n" type="number" inputMode="decimal" className="input text-xl" value={notional || ""} min={p.minNotional} max={p.maxNotional} onChange={(e) => { setRequestId(undefined); setNotional(Number(e.target.value)); }} />
         {fx && spot > 0 && (
-          <p className="text-lg"><b>{p.quoteCcy === "INR" ? "₹" : p.quoteCcy === "TRY" ? "₺" : ""}{Math.round(notional * spot).toLocaleString()}</b> arrives, guaranteed within {(p.cap * 100).toFixed(0)}% (paid in steps).</p>
+          <p className="text-lg"><b>{p.quoteCcy === "INR" ? "₹" : p.quoteCcy === "NGN" ? "₦" : ""}{Math.round(notional * spot).toLocaleString()}</b> arrives, guaranteed within {(p.cap * 100).toFixed(0)}% (paid in steps).</p>
         )}
         {p.class === "fare" && <p className="text-sm text-slate-600">If the cheapest {p.route?.origin}→{p.route?.destination} economy fare rises, we pay you the difference in cash, up to {(p.cap * 100).toFixed(0)}%.</p>}
         {q?.status === "refused" && <p className="rounded-lg bg-rose-50 p-2 text-sm text-rose-800">The agent declined: {q.reason}</p>}
@@ -120,7 +120,7 @@ export default function LockPage({ params }: { params: Promise<{ productId: stri
       {step === "review" && q?.status === "ok" && <QuoteBreakdown direction={p.direction} spot={spot} strikes={p.strikes} sigma={p.sigma} T={yearsFromSecs(p.expiryTs - Date.now() / 1000)} notional={notional} cap={p.cap} premium={q.quote.human.premium} loadBps={q.quote.human.loadBps} />}
       {p.source === "attested" && (
         <p className="card text-xs text-slate-600">
-          <b>Trusted operator.</b> Fare locks settle from our agent&apos;s signed observation of a pinned query (route, date, economy, 1 adult, cheapest). The raw evidence is archived and its hash is on Hedera Consensus Service, so anyone can check it. A fare is not one number (availability, booking class), so this carries basis risk.
+          <b>Trusted operator.</b> This lock settles from our agent&apos;s signed observation of {p.class === "fx" ? "Coinbase's public exchange rate" : "a pinned fare query (route, date, economy, 1 adult, cheapest)"}. The evidence hash is on Hedera Consensus Service.
         </p>
       )}
       {p.ensName && <p className="text-xs text-slate-400">ENS: <a className="underline" target="_blank" rel="noreferrer" href={`https://sepolia.app.ens.domains/${p.ensName}`}>{p.ensName}</a> (expires with the lock)</p>}

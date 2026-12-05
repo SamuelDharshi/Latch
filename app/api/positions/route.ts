@@ -1,7 +1,7 @@
 import { readPositions } from "@/lib/vault";
 import { listProducts } from "@/lib/products";
 import { payout } from "@/lib/pricing";
-import { pythSpotByFeed } from "@/lib/sources";
+import { assetSpot, dateOf } from "@/lib/sources/spot";
 export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const owner = (new URL(req.url).searchParams.get("owner") ?? "").toLowerCase();
@@ -13,7 +13,7 @@ export async function GET(req: Request) {
     const p = byId.get(pos.productId.toLowerCase());
     if (!p) return { ...pos, product: null };
     let live: number | null = p.settled ? p.settlementPrice : null;
-    if (!p.settled && p.sourceKind === "pyth") live = await pythSpotByFeed(p.pythFeedId).then((o) => o.price).catch(() => null);
+    if (!p.settled && p.asset.class !== "fare") live = await assetSpot(p.asset.id, dateOf(p.expiryTs)).then((o) => o.price).catch(() => null);
     const rn = (pos.notional * p.cap) / p.strikes.length;
     return {
       ...pos, product: { slug: p.slug, label: p.label, direction: p.direction, expiryTs: p.expiryTs, strikes: p.strikes, settled: p.settled, cap: p.cap, createdSpot: p.createdSpot, assetId: p.asset.id, quoteCcy: p.asset.quoteCcy },
