@@ -110,10 +110,10 @@ See [`docs/VERIFIED.md`](docs/VERIFIED.md) for each item with its source and the
 
 | What | Link |
 |---|---|
-| Agent account | _after setup_ |
-| LatchVault | _after `npm run deploy:contracts`_ |
-| MockUSD | _after deploy_ |
-| HCS topic | _after `npm run hcs:create`_ |
+| Agent account | https://hashscan.io/testnet/account/0x6D841F79E83E4274eF4B6db14E557E8aae244f5e |
+| LatchVault | https://hashscan.io/testnet/contract/0x42742ad66516d1ddac03bad74e838608f64b7997 |
+| MockUSD | https://hashscan.io/testnet/contract/0x501c1a4826bb307605117a44efb2766a1ff1003e |
+| HCS topic | https://hashscan.io/testnet/topic/0.0.11742235 |
 | underwriter.latch.eth | _after `npm run ens:setup`_ |
 
 ## AI attribution

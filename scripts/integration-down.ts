@@ -18,7 +18,8 @@ import { logDecision, sha256 } from "@/lib/hcs";
 assertTestnets();
 
 async function main() {
-  const spot = (await pythSource.getSpot("usdtry")).price; // real Pyth spot as the reference
+  // real Pyth spot as the reference; ITEST_SPOT overrides it when the Pyth plan lacks FX (the fall is simulated either way)
+  const spot = process.env.ITEST_SPOT ? Number(process.env.ITEST_SPOT) : (await pythSource.getSpot("usdtry")).price;
   const cap = 0.08, n = 4, notional = 500, ttl = 45;
   const ks = mkStrikes("down", spot, cap, n);
   const slug = `itest-usdtry-down-${Date.now()}`;
@@ -47,7 +48,7 @@ async function main() {
   console.log(`bought; reservedCollateral +${fromUnits(reservedAfter - reservedBefore)} (expected ${notional * cap}) ${hashscan.tx(buyTx)}`);
   if (Math.abs(fromUnits(reservedAfter - reservedBefore) - notional * cap) > 1e-6) throw new Error("reserve mismatch");
 
-  await new Promise((r) => setTimeout(r, (expiry - Math.floor(Date.now() / 1000) + 3) * 1000));
+  await new Promise((r) => setTimeout(r, (expiry - Math.floor(Date.now() / 1000) + 12) * 1000));
   const fallen = Number((spot * 0.97).toFixed(6)); // the rate FALLS 3%: fewer lira arrive
   const raw = JSON.stringify({ kind: "integration-test", note: "simulated 3% fall for down-direction test", spot, fallen, ts: expiry });
   const ev = ("0x" + sha256(raw).slice(7)) as `0x${string}`;

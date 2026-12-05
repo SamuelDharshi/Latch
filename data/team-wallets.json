@@ -1,4 +1,8 @@
 {
   "note": "Wallets controlled by the Latch team. Premiums from these are NEVER counted as outside revenue. Add every burner/test address you use yourself.",
-  "wallets": []
+  "wallets": [
+    "0x6D841F79E83E4274eF4B6db14E557E8aae244f5e",
+    "0xAc7273aCf05BD97790bb785b18611285FD53B187",
+    "0x6Ca93471F8797d5439709EaA44210eC6F9d391D7"
+  ]
 }
