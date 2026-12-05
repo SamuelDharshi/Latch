@@ -1,42 +1,70 @@
-// Latch City: island layout and walking routes.
+// Latch City: twelve places on a 4 × 3 grid of islands, joined by bridges.
 export type V = [number, number]; // x, z
-export type PlaceId = "plaza" | "air" | "post" | "clock";
+export type PlaceId = "newyork" | "dubai" | "chennai" | "singapore" | "malaysia" | "tokyo" | "china" | "cannes" | "portugal" | "taiwan" | "vietnam" | "australia";
 
-export const ISLANDS: Record<PlaceId, { c: V; size: V; ground: string }> = {
-  plaza: { c: [0, 0], size: [20, 18], ground: "#b9b4aa" }, // Manhattan
-  air: { c: [-27, 1], size: [18, 16], ground: "#e8cf9d" }, // Dubai
-  post: { c: [27, 1], size: [18, 16], ground: "#cfc3ad" }, // China quarter
-  clock: { c: [0, -27], size: [18, 14], ground: "#c3a58c" }, // Brooklyn
+export const SIZE: V = [18, 16];
+const SPOT: V = [0, 4.5];
+
+type Place = { c: V; ground: string; name: string; title: string; text: string; cta: string; href: string };
+const soon = (city: string) => ({ title: city, text: "No lock sold here yet.", cta: "See live locks", href: "/market" });
+
+export const PLACES: Record<PlaceId, Place> = {
+  portugal: { c: [-42, -26], ground: "#d8c3a0", name: "Lisbon", title: "Portugal", text: "The story of Latch, rung by rung.", cta: "About", href: "/about" },
+  cannes: { c: [-14, -26], ground: "#ead9b4", name: "Cannes", title: "How it works", text: "The ladder, both directions, and where prices come from.", cta: "Read the docs", href: "/how-it-works" },
+  dubai: { c: [14, -26], ground: "#e8cf9d", name: "Dubai", title: "Flight fares", text: "Delhi to Dubai gets pricier before you book? Latch pays the difference.", cta: "See flight locks", href: "/market" },
+  chennai: { c: [42, -26], ground: "#d9b98c", name: "Chennai", title: "Rupees home", text: "Guarantee the rupees your family receives.", cta: "See money locks", href: "/market" },
+  australia: { c: [-42, 0], ground: "#cdbb95", name: "Sydney", ...soon("Australia") },
+  newyork: { c: [-14, 0], ground: "#b9b4aa", name: "New York", title: "The agent", text: "It prices, sells, hedges and pays. Every decision is public.", cta: "Watch the agent", href: "/agent" },
+  singapore: { c: [14, 0], ground: "#c8c4b0", name: "Singapore", title: "The market", text: "Every lock the agent is selling now.", cta: "Open market", href: "/market" },
+  malaysia: { c: [42, 0], ground: "#bcc4a4", name: "Kuala Lumpur", title: "Your locks", text: "Countdowns, payouts and claims.", cta: "My locks", href: "/positions" },
+  vietnam: { c: [-42, 26], ground: "#a9bd8c", name: "Vietnam", ...soon("Vietnam") },
+  taiwan: { c: [-14, 26], ground: "#bfc3b4", name: "Taipei", ...soon("Taiwan") },
+  china: { c: [14, 26], ground: "#cfc3ad", name: "Shanghai", title: "The books", text: "Premiums in, costs and payouts out, each with a transaction.", cta: "Open books", href: "/stats" },
+  tokyo: { c: [42, 26], ground: "#c9c2c0", name: "Tokyo", title: "10-minute demo", text: "An HBAR lock that settles from the Chainlink feed.", cta: "Open market", href: "/market" },
 };
-// bridge end points: [on the plaza, on the far island]
-export const BRIDGES: Record<Exclude<PlaceId, "plaza">, [V, V]> = {
-  air: [[-9.6, 3.5], [-18.4, 3.5]],
-  post: [[9.6, 3.5], [18.4, 3.5]],
-  clock: [[0, -8.6], [0, -20.4]],
-};
 
-export const PLACES = {
-  air: { name: "Dubai", title: "Flight fares", text: "Delhi to Dubai gets pricier before you book? Latch pays the difference.", cta: "See flight locks", href: "/market", spot: [-24, 5] as V, pin: [-23, 5, 3] as [number, number, number] },
-  post: { name: "Money Quarter", title: "Money home", text: "Guarantee what your family receives next payday.", cta: "See money locks", href: "/market", spot: [24, 5] as V, pin: [24, 5, 3] as [number, number, number] },
-  clock: { name: "Brooklyn Clock", title: "10-minute demo", text: "An HBAR lock that settles from the Chainlink feed.", cta: "Open market", href: "/market", spot: [2, -24] as V, pin: [3.5, 5, -24] as [number, number, number] },
-  plaza: { name: "Agent Tower", title: "The agent", text: "It prices, sells, hedges and pays. Every decision is public.", cta: "Watch the agent", href: "/agent", spot: [-2, 1.5] as V, pin: [-3, 7, 0] as [number, number, number] },
-} as const;
+export const IDS = Object.keys(PLACES) as PlaceId[];
+export const spotOf = (id: PlaceId): V => [PLACES[id].c[0] + SPOT[0], PLACES[id].c[1] + SPOT[1]];
 
-export function islandAt([x, z]: V): PlaceId | null {
-  for (const [id, { c, size }] of Object.entries(ISLANDS)) if (Math.abs(x - c[0]) <= size[0] / 2 && Math.abs(z - c[1]) <= size[1] / 2) return id as PlaceId;
-  return null;
+type Edge = [PlaceId, PlaceId];
+export const EDGES: Edge[] = [
+  ["portugal", "cannes"], ["cannes", "dubai"], ["dubai", "chennai"],
+  ["australia", "newyork"], ["newyork", "singapore"], ["singapore", "malaysia"],
+  ["vietnam", "taiwan"], ["taiwan", "china"], ["china", "tokyo"],
+  ["cannes", "newyork"], ["newyork", "taiwan"], ["dubai", "singapore"], ["singapore", "china"],
+];
+
+/** Bridge end points, [on a, on b]. */
+export function ends([a, b]: Edge): [V, V] {
+  const p = PLACES[a].c, q = PLACES[b].c;
+  if (p[1] === q[1]) return [[p[0] + SIZE[0] / 2 - 0.5, p[1] + 4.5], [q[0] - SIZE[0] / 2 + 0.5, q[1] + 4.5]];
+  return [[p[0] + 4.5, p[1] + SIZE[1] / 2 - 0.5], [q[0] + 4.5, q[1] - SIZE[1] / 2 + 0.5]];
 }
 
+export function islandAt([x, z]: V): PlaceId | null {
+  return IDS.find((id) => Math.abs(x - PLACES[id].c[0]) <= SIZE[0] / 2 && Math.abs(z - PLACES[id].c[1]) <= SIZE[1] / 2) ?? null;
+}
+const nearest = ([x, z]: V) => [...IDS].sort((a, b) => Math.hypot(x - PLACES[a].c[0], z - PLACES[a].c[1]) - Math.hypot(x - PLACES[b].c[0], z - PLACES[b].c[1]))[0];
+
+/** Walk across as few bridges as possible. */
 export function route(from: V, to: V): V[] {
   const a = islandAt(from) ?? nearest(from), b = islandAt(to);
   if (!b) return [];
-  if (a === b) return [to];
-  const path: V[] = [];
-  if (a !== "plaza") path.push(BRIDGES[a][1], BRIDGES[a][0]);
-  if (b !== "plaza") path.push(BRIDGES[b][0], BRIDGES[b][1]);
-  path.push(to);
+  const prev = new Map<PlaceId, { id: PlaceId; hop: [V, V] } | null>([[a, null]]);
+  const queue: PlaceId[] = [a];
+  while (queue.length) {
+    const cur = queue.shift()!;
+    for (const e of EDGES) {
+      const i = e.indexOf(cur);
+      if (i < 0) continue;
+      const next = e[1 - i];
+      if (prev.has(next)) continue;
+      const [p, q] = ends(e);
+      prev.set(next, { id: cur, hop: i === 0 ? [p, q] : [q, p] });
+      queue.push(next);
+    }
+  }
+  const path: V[] = [to];
+  for (let s = prev.get(b); s; s = prev.get(s.id)) path.unshift(...s.hop);
   return path;
-}
-function nearest([x, z]: V): PlaceId {
-  return (Object.keys(ISLANDS) as PlaceId[]).sort((p, q) => Math.hypot(x - ISLANDS[p].c[0], z - ISLANDS[p].c[1]) - Math.hypot(x - ISLANDS[q].c[0], z - ISLANDS[q].c[1]))[0];
 }
