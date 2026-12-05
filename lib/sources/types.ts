@@ -2,7 +2,7 @@ export type Observation = {
   price: number;
   conf: number; // confidence half-width, same units
   publishTime: number; // unix seconds
-  sourceKind: "pyth" | "attested";
+  sourceKind: "pyth" | "attested" | "chainlink";
   query?: Record<string, string | number>;
   evidence?: string; // sha256:<hex> of raw payload
   signature?: string;

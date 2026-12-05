@@ -5,6 +5,7 @@ import { z } from "zod";
 import { sha256 } from "@/lib/hcs";
 import { assetById } from "@/config/assets";
 import { fetchFare, FARE_COST_USD, type FareQuery, cheapest } from "./adapters/fare-v1";
+import { fetchFx, fxPayload, rateOf } from "./adapters/fx-coinbase";
 import type { Observation, PriceSource } from "./types";
 
 const dir = (assetId: string) => path.join(process.cwd(), "data", "attestations", assetId);
@@ -40,6 +41,7 @@ export function verifyArchived(assetId: string, ts: number, evidence: string): {
   if (sha256(raw) !== evidence) return { ok: false, reason: "hash mismatch with archive" };
   try {
     const j = JSON.parse(raw);
+    if (j.kind === "fx-coinbase") { const f = fxPayload.parse(j); return { ok: true, price: rateOf(f.response, f.quote) }; }
     if (j.kind === "manual") return { ok: true, price: manualSchema.parse(j).price };
     return { ok: true, price: cheapest(j) };
   } catch (e) {
@@ -69,6 +71,15 @@ export function attestedSource(departureDate: string): PriceSource {
   return {
     kind: "attested",
     async getSpot(assetId) {
+      const a = assetById(assetId);
+      if (a.source.kind === "attested" && a.source.adapter === "fx-coinbase") {
+        const query = { provider: "coinbase", base: "USD", quote: a.quoteCcy! };
+        const { raw, price, ts } = await fetchFx(a.quoteCcy!);
+        // quoting from a read-only filesystem is fine; settlement re-verifies the archive and fails without it
+        let evidence = sha256(raw);
+        try { evidence = archive(assetId, ts, raw).evidence; } catch { /* read-only FS */ }
+        return { price, conf: 0, publishTime: ts, sourceKind: "attested", query, evidence };
+      }
       const q = pinnedQuery(assetId, departureDate);
       if (process.env.SERPAPI_KEY) {
         const { raw, price } = await fetchFare(q);
