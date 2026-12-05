@@ -14,3 +14,9 @@ data/runtime
 .claude/
 .agents/
 *.tsbuildinfo
+
+# vendored Solidity libraries: install with `npm run contracts:install`
+contracts/lib/
+
+# internal planning documents
+PRD.md

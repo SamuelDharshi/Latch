@@ -20,7 +20,8 @@
     "itest:down": "tsx scripts/integration-down.ts",
     "get-usdc": "tsx scripts/get-usdc.ts",
     "list-fare": "tsx scripts/list-fare.ts",
-    "list-all": "tsx scripts/list-all.ts"
+    "list-all": "tsx scripts/list-all.ts",
+    "contracts:install": "cd contracts && forge install --no-git foundry-rs/forge-std OpenZeppelin/openzeppelin-contracts@v5.1.0"
   },
   "devDependencies": {
     "@rolldown/binding-win32-x64-msvc": "^1.3.4",

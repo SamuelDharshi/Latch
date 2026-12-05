@@ -12,6 +12,7 @@ Requirements: Node 22, Foundry. Everything runs on **Hedera testnet (chain 296)*
 
 ```bash
 npm install
+npm run contracts:install       # forge-std + OpenZeppelin (not vendored in this repo)
 cp .env.example .env            # fill in the keys (see the comments in the file)
 npm test                        # 53 TS unit tests (all PRD §5.6 vectors)
 (cd contracts && forge test)    # 17 Foundry tests incl. a fuzzed solvency invariant
@@ -120,7 +121,7 @@ See [`docs/VERIFIED.md`](docs/VERIFIED.md) for each item with its source and the
 
 ## AI attribution
 
-This codebase was written during the hackathon with **Claude Code (Claude Opus 5.5, Anthropic)** as a coding agent, directed by the team from the PRD (`PRD.md`). AI-written parts: pricing library and tests, Solidity contracts and Foundry tests, agent modules, Next.js app, scripts and docs. Humans did the verification decisions review, key and wallet setup, ENS registration, deployment and the demo video. The runtime concierge uses an Anthropic model, `claude-haiku-5-5`, for intent parsing only.
+This codebase was written during the hackathon with **Claude Code (Claude Opus 5.5, Anthropic)** as a coding agent, directed by the team from a written product spec. AI-written parts: pricing library and tests, Solidity contracts and Foundry tests, agent modules, Next.js app, scripts and docs. Claude Code also ran the testnet deployments, ENS setup and test transactions using the team's testnet keys. The team made the product decisions, created and funded the wallets, and registered `latch.eth`. The runtime concierge uses an Anthropic model, `claude-haiku-5-5`, for intent parsing only.
 
 ## Credit
 
