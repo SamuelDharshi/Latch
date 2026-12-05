@@ -21,7 +21,7 @@ npm run hcs:create              # HCS topic latch-decisions → .env
 npm run ens:setup               # ENSv2 Sepolia: subregistries, resolvers, roles, underwriter records
 npm run dev                     # app on :3000
 npm run agent                   # the underwriter loop (lister, settler, hedger, ledger)
-npm run demo                    # E2E: 10-min HBAR product → buy → hedge → settle (Pyth) → claim
+npm run demo                    # E2E: 10-min HBAR product → buy → hedge → settle (Chainlink) → claim
 npm run itest:down              # down-direction integration test on the deployed vault
 npm run buyer -- <slug> 100     # examples/buyer-agent.ts: ENS → x402 → buyLock
 ```
@@ -37,7 +37,7 @@ Next.js (App Router)  /  /lock/[id]  /positions  /agent  /stats  /how-it-works
 Hedera EVM testnet                                  ENSv2 Sepolia
   LatchVault.sol  (EIP-712 quotes, reserve, settle)   latch.eth
   Circle USDC 0.0.429274 (HTS)                                        underwriter.latch.eth  (ENSIP-26 records)
-  Pyth 0xA2aa…5729 (pull, parsePriceFeedUpdates)       locks.latch.eth → <slug>.locks.latch.eth (EXPIRING)
+  Chainlink HBAR/USD 0x59bC…2B4a (settleChainlink)       locks.latch.eth → <slug>.locks.latch.eth (EXPIRING)
   SaucerSwap V1 0.0.19264 (WHBAR/USDC hedge)
         ▲
 Underwriter agent (Node; own Hedera account; own Sepolia key)
@@ -48,7 +48,7 @@ HCS topic latch-decisions (+ data/decision-log.jsonl mirror): every quote, refus
 ```
 
 - `lib/pricing.ts`: pure ladder pricing (digital up/down, midpoint strikes, premium, payout, settlement side).
-- `contracts/src/LatchVault.sol`: products, positions, `buyLock` with an agent-signed EIP-712 quote, a `notional·cap` reserve per lock, `settlePyth` (any caller, price window `[expiry, expiry+120s]`, confidence check), `settleAttested` (agent-signed observation), `claim` computed on-chain, `withdrawTreasury` limited to the unreserved balance, and `setPaused`.
+- `contracts/src/LatchVault.sol`: products, positions, `buyLock` with an agent-signed EIP-712 quote, a `notional·cap` reserve per lock, `settleChainlink` (any caller; only the first round updated at or after expiry qualifies), `settlePyth` (kept for when a Pyth plan covers our feeds), `settleAttested` (agent-signed observation), `claim` computed on-chain, `withdrawTreasury` limited to the unreserved balance, and `setPaused`.
 - Product catalogue: **ENS is canonical**. `locks.latch.eth` publishes `latch.live` (the live slugs), and each `<slug>.locks.latch.eth` carries `latch.*` records and expires with the lock. `/api/products` resolves these names; it falls back to on-chain `ProductCreated` events only when ENS isn't configured.
 
 ## Decision logic
@@ -76,9 +76,9 @@ Visible refusals on the HCS log are the point: USD/INR 14-day (0.48%) is refused
 ## Honest limits
 
 - **Testnet only.** This proves the mechanics, not the economics.
-- **Fares settle from a trusted operator.** Remittance and HBAR locks settle from a public Pyth oracle, on-chain. Fare locks settle from our agent's signed observations: the raw evidence is published and its hash is on HCS, so anyone can check our work. That is a trusted operator, not a trustless oracle. Productionising it needs a multi-source median and a dispute window.
+- **Fares settle from a trusted operator.** HBAR locks settle from the Chainlink HBAR/USD feed, on-chain. Remittance (Coinbase public rates) and fare locks settle from our agent's signed observations: the raw evidence is published and its hash is on HCS, so anyone can check our work. That is a trusted operator, not a trustless oracle. Productionising it needs a multi-source median and a dispute window.
 - **Fare source:** Amadeus Self-Service was shut down on 2026-07-17. The `fare-v1` adapter queries SerpApi Google Flights (paid per call, pinned query) when `SERPAPI_KEY` is set. Otherwise fares come from **operator manual attestation** (PRD §8.3 option 2). A fare is not one number, so this carries basis risk, and the buy screen says so.
-- **USD/NGN isn't on Pyth.** We use **USD/TRY**, the most volatile remittance corridor Pyth lists. The rupee is a managed float, so its 14-day lock (0.48%) is below the band.
+- **Why not Pyth:** since 2026-08 Hermes needs a key, and our plan is not entitled to HBAR/USD, USD/INR or USD/NGN. Chainlink on Hedera testnet has no FX corridor we need, so FX is attested. **Chainlink updates on deviation** (gaps of 4.5 to 51 minutes seen), so HBAR settlement can land up to an hour after expiry, and the agent refuses to sell while the feed is more than 1% from the market. The rupee is a managed float, so its 14-day lock (0.48%) is below the band.
 - **FX is unhedged** (no venue on Hedera testnet) and sits inside the exposure cap. The testnet SaucerSwap pool price doesn't track Pyth, so hedge P&L on testnet is illustrative.
 - **Pays in steps up to a cap.** The payout table and the gap to your true loss are shown before you buy.
 - **ENSIP-28 / ENSIP-31** are binary data records (EIP-712 consent proofs and ERC-7930 encoding) and are **not yet implemented**. ENSIP-26 text records are. No ERC-8004/HCS-14 registry was found on Hedera testnet, so ENSIP-25 is skipped rather than faked.
@@ -111,7 +111,7 @@ See [`docs/VERIFIED.md`](docs/VERIFIED.md) for each item with its source and the
 | What | Link |
 |---|---|
 | Agent account | https://hashscan.io/testnet/account/0x6D841F79E83E4274eF4B6db14E557E8aae244f5e |
-| LatchVault | https://hashscan.io/testnet/contract/0xdf712068827d244093be8c4c65406eb0aded7ac2 |
+| LatchVault | https://hashscan.io/testnet/contract/0x1a609ee2da681c6be735d87a700d71d0e59b806e |
 | USDC (Circle testnet) | https://hashscan.io/testnet/token/0.0.429274 |
 | HCS topic | https://hashscan.io/testnet/topic/0.0.11742235 |
 | underwriter.latch.eth | https://sepolia.app.ens.domains/underwriter.latch.eth |
