@@ -16,7 +16,7 @@ cp .env.example .env            # fill in the keys (see the comments in the file
 npm test                        # 53 TS unit tests (all PRD §5.6 vectors)
 (cd contracts && forge test)    # 17 Foundry tests incl. a fuzzed solvency invariant
 npm run whoami                  # resolves the agent's Hedera account id from its key
-npm run deploy:contracts        # MockUSD + LatchVault → .env
+npm run deploy:contracts        # LatchVault, funded with real testnet USDC → .env
 npm run hcs:create              # HCS topic latch-decisions → .env
 npm run ens:setup               # ENSv2 Sepolia: subregistries, resolvers, roles, underwriter records
 npm run dev                     # app on :3000
@@ -36,7 +36,7 @@ Next.js (App Router)  /  /lock/[id]  /positions  /agent  /stats  /how-it-works
         ▼                                                   ▼
 Hedera EVM testnet                                  ENSv2 Sepolia
   LatchVault.sol  (EIP-712 quotes, reserve, settle)   latch.eth
-  MockUSD (6dp)                                        underwriter.latch.eth  (ENSIP-26 records)
+  Circle USDC 0.0.429274 (HTS)                                        underwriter.latch.eth  (ENSIP-26 records)
   Pyth 0xA2aa…5729 (pull, parsePriceFeedUpdates)       locks.latch.eth → <slug>.locks.latch.eth (EXPIRING)
   SaucerSwap V1 0.0.19264 (WHBAR/USDC hedge)
         ▲
@@ -60,7 +60,7 @@ Deterministic code makes every decision that involves money. The LLM only parses
 | List | `0.5% ≤ premium ≤ 4%` (Rule 1; demo-flagged products are exempt), the source passes the §8.5 guards, and `reserved + notional·cap ≤ MAX_TOTAL_EXPOSURE` |
 | Load | `2500 + 5000·u²` bps, clamped to [2500, 7500], `u = reserved / vault balance`. Forced to max when the treasury falls below its floor, and listing stops then (graceful shutdown) |
 | Quote | Rejected when the spot print is stale or has wide confidence, when the reserve exceeds free collateral, or when the premium exceeds 15% |
-| Human approval | Notional above 1,000 mUSD is queued on HCS until an operator approves it in `/agent` |
+| Human approval | Notional above 1,000 USDC is queued on HCS until an operator approves it in `/agent` |
 | Hedge | HBAR only: net Δ = Σ rungNotional·∂digital/∂S·S. A swap on SaucerSwap runs when the gap to the hedge book exceeds 25 USD, with `amountOutMin = router quote × 0.99` |
 | Settle | Never before expiry. Refused when `conf/price > 0.5%`, `|publishTime − expiry| > 120 s`, or an attested payload fails schema or hash checks. Retries every 60 s and raises an alert after 10 minutes |
 
@@ -112,7 +112,7 @@ See [`docs/VERIFIED.md`](docs/VERIFIED.md) for each item with its source and the
 |---|---|
 | Agent account | https://hashscan.io/testnet/account/0x6D841F79E83E4274eF4B6db14E557E8aae244f5e |
 | LatchVault | https://hashscan.io/testnet/contract/0x42742ad66516d1ddac03bad74e838608f64b7997 |
-| MockUSD | https://hashscan.io/testnet/contract/0x501c1a4826bb307605117a44efb2766a1ff1003e |
+| USDC (Circle testnet) | https://hashscan.io/testnet/token/0.0.429274 |
 | HCS topic | https://hashscan.io/testnet/topic/0.0.11742235 |
 | underwriter.latch.eth | _after `npm run ens:setup`_ |
 
