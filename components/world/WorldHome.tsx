@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { HelpCircle, LocateFixed, Map as MapIcon, Maximize, Minus, Moon, Plane, Plus, RotateCcw, RotateCw, Stamp, Sun, X } from "lucide-react";
 import { Flag } from "./Flag";
 import { LocksDrawer } from "./LocksDrawer";
+import { Ticker } from "./Ticker";
 import { tripSeconds } from "./Flight";
 import { Logo } from "../Logo";
 import { IDS, PLACES, islandAt, route, spotOf, type PlaceId, type V } from "./map";
@@ -83,15 +84,16 @@ export function WorldHome() {
   }, []);
   const place = card && card !== "intro" ? PLACES[card] : null;
   return (
-    <div className="fixed inset-0 touch-none overflow-hidden bg-[#3f7f95] text-[#2b2620]"
+    <div className="fixed inset-x-0 bottom-0 top-6 touch-none overflow-hidden bg-[#3f7f95] text-[#2b2620]"
       onPointerDown={(e) => { if (e.target instanceof HTMLCanvasElement) drag.current = { x: e.clientX, y: e.clientY }; }}
       onPointerMove={onDrag} onPointerUp={() => { drag.current = null; }} onPointerLeave={() => { drag.current = null; }}
       onWheel={(e) => { if (e.target instanceof HTMLCanvasElement) { setOverview(false); setZoom((z) => Math.min(70, Math.max(8, z * (e.deltaY > 0 ? 0.9 : 1.1)))); } }}>
       {webgl ? <World night={night} state={state} zoom={zoom} overview={overview} onArrive={arrive} onGo={go} seen={seen} /> : <div className="grid h-full place-items-center p-6 text-center"><div className={`${chip} p-6`}>This browser can&apos;t draw the 3D world. <Link className="underline" href="/market">Open the market</Link></div></div>}
       <button onClick={() => setCard("intro")} className={`${chip} absolute left-4 top-4 z-30 flex items-center gap-2 px-4 py-3 font-title font-bold`}><Logo className="h-5 w-5 text-lock" />Latch</button>
       <nav className={`${chip} absolute right-4 top-4 z-30 flex items-center gap-1 px-2 py-1.5 text-sm font-semibold max-sm:top-20`}>
-        {([["/market", "Market"], ["/positions", "My locks"], ["/agent", "Agent"], ["/stats", "Books"], ["/about", "About"]] as const).map(([h, t]) => <Link key={h} href={h} className="rounded-lg px-2.5 py-1.5 hover:bg-[#f0e8d8]">{t}</Link>)}
+        {([["/market", "Market"], ["/positions", "My locks"], ["/agent", "Agent"], ["/stats", "Books"], ["/", "Island"]] as const).map(([h, t]) => <Link key={h} href={h} className="rounded-lg px-2.5 py-1.5 hover:bg-[#f0e8d8]">{t}</Link>)}
       </nav>
+      {!flying && <Ticker />}
       <AnimatePresence>{drawer && <LocksDrawer key={drawer} city={drawer} onClose={() => setDrawer(null)} />}</AnimatePresence>
       <AnimatePresence mode="wait">
         {card && <motion.div key={card} initial={{ opacity: 0, y: 24, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12 }} className={`${chip} absolute bottom-24 left-4 right-4 z-30 p-6 sm:bottom-24 sm:left-6 sm:right-auto sm:w-[340px]`}>
@@ -103,8 +105,9 @@ export function WorldHome() {
             {!place && <button onClick={() => fly("chennai", "dubai")} className="inline-flex items-center gap-1.5 rounded-xl border-b-4 border-teal-950 bg-lock px-4 py-2.5 font-semibold text-white"><Plane size={16} />Chennai to Dubai</button>}
             {!place && <button onClick={() => setCard(null)} className="rounded-xl border-b-4 border-[#d9cdb8] bg-[#efe6d5] px-4 py-2.5 font-semibold">Look around</button>}
             {(card === "chennai" || card === "dubai") && <button onClick={() => fly(card, card === "chennai" ? "dubai" : "chennai")} className="inline-flex items-center gap-1.5 rounded-xl border-b-4 border-teal-950 bg-lock px-4 py-2.5 font-semibold text-white"><Plane size={16} />Fly to {card === "chennai" ? "Dubai" : "Chennai"}</button>}
+            {card && card !== "intro" && place && place.href !== "/market" && <button onClick={() => { setDrawer(card); setCard(null); }} className="rounded-xl border-b-4 border-[#d9cdb8] bg-[#efe6d5] px-4 py-2.5 font-semibold">Live market</button>}
             {(place ? place.href : "/market") === "/market"
-              ? <button data-primary onClick={() => { setDrawer(card && card !== "intro" ? card : "singapore"); setCard(null); }} className="inline-flex items-center gap-2 rounded-xl border-b-4 border-black bg-[#2b2620] px-4 py-2.5 font-semibold text-white">{place ? place.cta : "See live locks"}<kbd className="rounded-md bg-white/15 px-1.5 py-0.5 text-[11px] max-sm:hidden">Enter</kbd></button>
+              ? <button data-primary onClick={() => { setDrawer(card && card !== "intro" ? card : "chennai"); setCard(null); }} className="inline-flex items-center gap-2 rounded-xl border-b-4 border-black bg-[#2b2620] px-4 py-2.5 font-semibold text-white">{place ? place.cta : "See live locks"}<kbd className="rounded-md bg-white/15 px-1.5 py-0.5 text-[11px] max-sm:hidden">Enter</kbd></button>
               : <Link data-primary href={place!.href} className="inline-flex items-center gap-2 rounded-xl border-b-4 border-black bg-[#2b2620] px-4 py-2.5 font-semibold text-white">{place ? place.cta : "Open market"}<kbd className="rounded-md bg-white/15 px-1.5 py-0.5 text-[11px] max-sm:hidden">Enter</kbd></Link>}
           </div>
         </motion.div>}

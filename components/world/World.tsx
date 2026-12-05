@@ -7,6 +7,8 @@ import { EDGES, IDS, PLACES, SIZE, ends, route, spotOf, type PlaceId, type V } f
 import { Box, Bridge, Dubai, Liberty, M, Manhattan, MoneyQuarter, Water } from "./props";
 import { Night } from "./night";
 import { Flag } from "./Flag";
+import { useFeed, fmtRate, shortName } from "../useFeed";
+import { MARKETS } from "./map";
 import { Clouds, Island, WalkMarker } from "./ground";
 import { FlightPlane, flightPoint, type Trip } from "./Flight";
 import { Australia, Cannes, Chennai, Malaysia, Portugal, Singapore, Taiwan, Tokyo, Vietnam } from "./cities";
@@ -66,6 +68,12 @@ const SCENES: Record<PlaceId, React.ReactNode> = {
   chennai: <Chennai />, singapore: <Singapore />, malaysia: <Malaysia />, tokyo: <Tokyo />, cannes: <Cannes />, portugal: <Portugal />, taiwan: <Taiwan />, vietnam: <Vietnam />, australia: <Australia />,
 };
 
+function PinRate({ id }: { id: PlaceId }) {
+  const { rows } = useFeed();
+  const r = MARKETS[id].map((m) => rows.find((x) => x.id === m)).find((x) => x?.price != null);
+  return r ? <span className="mono block text-[10px] font-normal text-[#6b6155]">{shortName(r)} {fmtRate(r.price!)}</span> : null;
+}
+
 export default function World({ night, state, zoom, overview, onArrive, onGo, seen }: Props) {
   const walk = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (state.current.trip || e.delta > 6) return; state.current.goal = null; state.current.path = route(state.current.pos, [e.point.x, e.point.z]); };
   return (
@@ -87,7 +95,7 @@ export default function World({ night, state, zoom, overview, onArrive, onGo, se
       {IDS.map((id) => (
         <Html key={id} position={[PLACES[id].c[0] + 3, 4.5, PLACES[id].c[1] + 4]} center zIndexRange={[20, 0]}>
           <button onClick={() => onGo(id)} className="flex w-max items-center gap-1.5 whitespace-nowrap rounded-xl border-b-4 border-[#d9cdb8] bg-[#fbf7ef] px-2.5 py-1.5 text-xs font-bold text-[#2b2620] shadow-lg transition hover:-translate-y-1 hover:bg-white">
-            <Flag id={id} />{PLACES[id].name}{seen.has(id) && <span className="h-1.5 w-1.5 rounded-full bg-lock" />}
+            <Flag id={id} /><span className="text-left">{PLACES[id].name}<PinRate id={id} /></span>{seen.has(id) && <span className="h-1.5 w-1.5 rounded-full bg-lock" />}
           </button>
         </Html>))}
       <FlightPlane state={state} />
