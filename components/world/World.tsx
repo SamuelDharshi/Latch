@@ -3,29 +3,20 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import { Html } from "@react-three/drei";
 import { useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
-import { Coins, Plane, Send, Radio } from "lucide-react";
+import { Clock, Plane, Send, Radio } from "lucide-react";
 import { BRIDGES, ISLANDS, PLACES, route, type PlaceId, type V } from "./map";
-import { Airfield, Box, ClockTower, Cyl, M, Plaza, PostHouse } from "./props";
+import { Box, Bridge, Brooklyn, Dubai, Liberty, M, Manhattan, MoneyQuarter, Water } from "./props";
 
 export type WorldState = { path: V[]; pos: V; goal: PlaceId | null };
 type Props = { state: MutableRefObject<WorldState>; zoom: number; onArrive: (p: PlaceId) => void; onGo: (p: PlaceId) => void; seen: Set<PlaceId> };
 
-function Island({ c, size, onWalk }: { c: V; size: V; onWalk: (e: ThreeEvent<MouseEvent>) => void }) {
+function Island({ c, size, ground, onWalk }: { c: V; size: V; ground: string; onWalk: (e: ThreeEvent<MouseEvent>) => void }) {
   const [w, d] = size;
   return <group position={[c[0], 0, c[1]]}>
-    <Box p={[0, -0.95, 0]} s={[w + 0.5, 1.7, d + 0.5]} c="#9d8f78" />
-    <mesh position={[0, -0.12, 0]} receiveShadow onClick={onWalk}><boxGeometry args={[w, 0.24, d]} /><M c="#e6d6b8" /></mesh>
-    {[[0, -d / 2 + 0.7, w - 0.5, 0.9], [-w / 2 + 0.7, 0, 0.9, d - 2.4]].map(([x, z, sx, sz], i) => <Box key={i} p={[x, 0.02, z]} s={[sx, 0.05, sz]} c="#8fae5d" />)}
-    {Array.from({ length: Math.floor(w) }, (_, i) => <Box key={i} p={[-w / 2 + 0.5 + i, 0.1, d / 2 + 0.12]} s={[0.8, 0.22, 0.28]} c="#cdbfa3" />)}
-    {Array.from({ length: Math.floor(d) }, (_, i) => <Box key={i} p={[w / 2 + 0.12, 0.1, -d / 2 + 0.5 + i]} s={[0.28, 0.22, 0.8]} c="#cdbfa3" />)}
-  </group>;
-}
-
-function Bridge({ a, b }: { a: V; b: V }) {
-  const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), n = Math.floor(len / 0.55);
-  return <group position={[(a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2]} rotation={[0, -Math.atan2(dz, dx), 0]}>
-    {Array.from({ length: n }, (_, i) => <Box key={i} p={[-len / 2 + 0.3 + i * (len / n), -0.08, 0]} s={[0.46, 0.16, 2]} c="#c9a376" />)}
-    {[-1.05, 1.05].map((z) => <group key={z}><Box p={[0, 0.5, z]} s={[len, 0.1, 0.1]} c="#7a5236" />{[-0.45, -0.15, 0.15, 0.45].map((k) => <Box key={k} p={[k * len, 0.2, z]} s={[0.14, 0.62, 0.14]} c="#7a5236" />)}</group>)}
+    <Box p={[0, -0.95, 0]} s={[w + 0.6, 1.7, d + 0.6]} c="#8d8473" />
+    <mesh position={[0, -0.12, 0]} receiveShadow onClick={onWalk}><boxGeometry args={[w, 0.24, d]} /><M c={ground} /></mesh>
+    {Array.from({ length: Math.floor(w) }, (_, i) => <Box key={i} p={[-w / 2 + 0.5 + i, 0.08, d / 2 + 0.14]} s={[0.8, 0.2, 0.3]} c="#d6cbb4" />)}
+    {Array.from({ length: Math.floor(d) }, (_, i) => <Box key={i} p={[w / 2 + 0.14, 0.08, -d / 2 + 0.5 + i]} s={[0.3, 0.2, 0.8]} c="#d6cbb4" />)}
   </group>;
 }
 
@@ -60,30 +51,21 @@ function Courier({ state, onArrive, zoom }: { state: MutableRefObject<WorldState
   </group>;
 }
 
-function Water() {
-  const g = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => g.current?.children.forEach((c, i) => { c.position.x += Math.sin(clock.elapsedTime * 0.6 + i) * 0.004; }));
-  return <>
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.35, 0]} receiveShadow><planeGeometry args={[400, 400]} /><M c="#6f9d9c" r={0.6} /></mesh>
-    <group ref={g}>{Array.from({ length: 90 }, (_, i) => <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[((i * 37) % 90) - 45, -1.32, ((i * 53) % 80) - 45]}><planeGeometry args={[0.9 + (i % 3) * 0.4, 0.07]} /><meshBasicMaterial color="#cfe4e0" transparent opacity={0.45} /></mesh>)}</group>
-    {([[-9, -9], [11, -12], [9, 11], [-14, 12]] as const).map(([x, z], i) => <group key={i} position={[x, -1.2, z]}><Cyl p={[0, 0.1, 0]} a={[0.06, 0.06, 0.7]} c="#7a5236" /><Cyl p={[0, 0.55, 0]} a={[0.18, 0.28, 0.25]} c={i % 2 ? "#c4553a" : "#e8b730"} /></group>)}
-  </>;
-}
-
-const ICON = { air: Plane, post: Send, clock: Coins, plaza: Radio } as const;
+const ICON = { air: Plane, post: Send, clock: Clock, plaza: Radio } as const;
 
 export default function World({ state, zoom, onArrive, onGo, seen }: Props) {
   const walk = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); state.current.goal = null; state.current.path = route(state.current.pos, [e.point.x, e.point.z]); };
   return (
     <Canvas orthographic shadows dpr={[1, 1.75]} camera={{ position: [30, 28, 30], zoom: 36, near: -100, far: 300 }}>
-      <color attach="background" args={["#6f9d9c"]} />
-      <fog attach="fog" args={["#8fb3ae", 70, 120]} />
-      <hemisphereLight args={["#fdf3df", "#4f6f6d", 0.95]} />
-      <directionalLight position={[18, 30, 10]} intensity={1.9} color="#fff1d6" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-35} shadow-camera-right={35} shadow-camera-top={35} shadow-camera-bottom={-35} />
+      <color attach="background" args={["#3f7f95"]} />
+      <fog attach="fog" args={["#a9c6cc", 85, 150]} />
+      <hemisphereLight args={["#fdf3df", "#4b6b7a", 1]} />
+      <directionalLight position={[18, 30, 10]} intensity={1.9} color="#fff1d6" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-55} shadow-camera-right={55} shadow-camera-top={55} shadow-camera-bottom={-55} shadow-camera-far={150} />
       <Water />
-      {Object.values(ISLANDS).map((i) => <Island key={i.c.join()} c={i.c} size={i.size} onWalk={walk} />)}
+      {Object.values(ISLANDS).map((i) => <Island key={i.c.join()} c={i.c} size={i.size} ground={i.ground} onWalk={walk} />)}
       {Object.values(BRIDGES).map(([a, b]) => <Bridge key={a.join()} a={a} b={b} />)}
-      <Plaza /><Airfield /><PostHouse /><ClockTower />
+      <Manhattan /><Dubai /><MoneyQuarter /><Brooklyn />
+      <Liberty p={[-17, 0, 17]} />
       {(Object.keys(PLACES) as PlaceId[]).map((id) => { const I = ICON[id]; return (
         <Html key={id} position={PLACES[id].pin} center zIndexRange={[20, 0]}>
           <button onClick={() => onGo(id)} className="flex animate-bounce items-center gap-1.5 whitespace-nowrap rounded-xl border-b-4 border-[#d9cdb8] bg-[#fbf7ef] px-3 py-2 text-xs font-bold text-[#2b2620] shadow-lg [animation-duration:2.4s] hover:bg-white">

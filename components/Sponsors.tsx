@@ -2,7 +2,7 @@
 const marks = [
   ["Hedera", "/logos/hedera.svg", "https://hedera.com"],
   ["ENS", "/logos/ens.svg", "https://ens.domains"],
-  ["Pyth", "/logos/pyth.jpg", "https://pyth.network"],
+  ["Chainlink", "/logos/chainlink.svg", "https://chain.link"],
   ["SaucerSwap", "/logos/saucerswap.jpg", "https://saucerswap.finance"],
   ["USDC", "/logos/usdc.svg", "https://www.circle.com/usdc"],
   ["Sepolia", "/logos/ethereum.svg", "https://ethereum.org"],
