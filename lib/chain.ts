@@ -13,7 +13,7 @@ export const hederaTestnet = defineChain({
 });
 
 export const hederaPublic = createPublicClient({ chain: hederaTestnet, transport: http(CONFIG.hederaRpc, { timeout: 30_000 }) });
-export const sepoliaPublic = createPublicClient({ chain: sepolia, transport: http(CONFIG.sepoliaRpc, { timeout: 30_000 }) });
+export const sepoliaPublic = createPublicClient({ chain: sepolia, batch: { multicall: true }, transport: http(CONFIG.sepoliaRpc, { timeout: 30_000 }) });
 
 export function agentAccount() {
   return privateKeyToAccount(normalizeKey(requireEnv("AGENT_PRIVATE_KEY")));

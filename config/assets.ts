@@ -50,6 +50,61 @@ export const ASSETS: AssetConfig[] = [
     sigma: 0.05, cap: 0.04, rungCount: 4, tenorsDays: [14, 30, 90], minNotional: 5, maxNotional: 50000,
     tier: "primary", quoteCcy: "INR",
   },
+  // one corridor per city on the map; sigma is a configured assumption (README), the rule still gates listing
+  {
+    id: "usdaed", label: "Dirhams your family receives", class: "fx", direction: "down",
+    source: { kind: "attested", adapter: "fx-coinbase" },
+    sigma: 0.005, cap: 0.02, rungCount: 4, tenorsDays: [30], minNotional: 5, maxNotional: 5000,
+    tier: "secondary", quoteCcy: "AED",
+  },
+  {
+    id: "usdsgd", label: "Singapore dollars received", class: "fx", direction: "down",
+    source: { kind: "attested", adapter: "fx-coinbase" },
+    sigma: 0.05, cap: 0.04, rungCount: 4, tenorsDays: [30], minNotional: 5, maxNotional: 5000,
+    tier: "secondary", quoteCcy: "SGD",
+  },
+  {
+    id: "usdmyr", label: "Ringgit your family receives", class: "fx", direction: "down",
+    source: { kind: "attested", adapter: "fx-coinbase" },
+    sigma: 0.07, cap: 0.05, rungCount: 4, tenorsDays: [30], minNotional: 5, maxNotional: 5000,
+    tier: "secondary", quoteCcy: "MYR",
+  },
+  {
+    id: "usdjpy", label: "Yen your family receives", class: "fx", direction: "down",
+    source: { kind: "attested", adapter: "fx-coinbase" },
+    sigma: 0.1, cap: 0.08, rungCount: 4, tenorsDays: [30], minNotional: 5, maxNotional: 5000,
+    tier: "secondary", quoteCcy: "JPY",
+  },
+  {
+    id: "usdcny", label: "Yuan your family receives", class: "fx", direction: "down",
+    source: { kind: "attested", adapter: "fx-coinbase" },
+    sigma: 0.035, cap: 0.03, rungCount: 4, tenorsDays: [90], minNotional: 5, maxNotional: 5000,
+    tier: "secondary", quoteCcy: "CNY",
+  },
+  {
+    id: "usdeur", label: "Euros your family receives", class: "fx", direction: "down",
+    source: { kind: "attested", adapter: "fx-coinbase" },
+    sigma: 0.07, cap: 0.05, rungCount: 4, tenorsDays: [30], minNotional: 5, maxNotional: 5000,
+    tier: "secondary", quoteCcy: "EUR",
+  },
+  {
+    id: "usdtwd", label: "Taiwan dollars received", class: "fx", direction: "down",
+    source: { kind: "attested", adapter: "fx-coinbase" },
+    sigma: 0.06, cap: 0.05, rungCount: 4, tenorsDays: [30], minNotional: 5, maxNotional: 5000,
+    tier: "secondary", quoteCcy: "TWD",
+  },
+  {
+    id: "usdvnd", label: "Dong your family receives", class: "fx", direction: "down",
+    source: { kind: "attested", adapter: "fx-coinbase" },
+    sigma: 0.035, cap: 0.03, rungCount: 4, tenorsDays: [90], minNotional: 5, maxNotional: 5000,
+    tier: "secondary", quoteCcy: "VND",
+  },
+  {
+    id: "usdaud", label: "Australian dollars received", class: "fx", direction: "down",
+    source: { kind: "attested", adapter: "fx-coinbase" },
+    sigma: 0.1, cap: 0.08, rungCount: 4, tenorsDays: [30], minNotional: 5, maxNotional: 5000,
+    tier: "secondary", quoteCcy: "AUD",
+  },
   {
     id: "hbar", label: "HBAR", class: "crypto", direction: "up",
     source: { kind: "chainlink", feed: CHAINLINK_HBAR_USD, pair: "HBAR" },
