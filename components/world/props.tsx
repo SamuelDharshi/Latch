@@ -138,18 +138,6 @@ export function Liberty({ p }: { p: P3 }) {
   return <group position={p}><Cyl p={[0, -0.9, 0]} a={[2.2, 2.5, 1.2]} c="#9d8f78" seg={10} /><Box p={[0, 0.4, 0]} s={[1.8, 1.4, 1.8]} c="#c9b99a" /><Box p={[0, 1.4, 0]} s={[1.2, 0.7, 1.2]} c="#c9b99a" /><Cyl p={[0, 2.9, 0]} a={[0.28, 0.65, 2.4]} c={g} seg={12} /><Ball p={[0, 4.4, 0]} r={0.28} c={g} />{[-2, -1, 0, 1, 2].map((i) => <mesh key={i} position={[i * 0.14, 4.75 - Math.abs(i) * 0.05, 0]} rotation={[0, 0, -i * 0.35]}><coneGeometry args={[0.05, 0.34, 6]} /><M c={g} /></mesh>)}<mesh position={[0.46, 4.4, 0]} rotation={[0, 0, -0.45]} castShadow><cylinderGeometry args={[0.09, 0.11, 1.3, 8]} /><M c={g} /></mesh><mesh position={[0.76, 5.15, 0]}><sphereGeometry args={[0.2, 12, 12]} /><meshStandardMaterial color="#ffd25a" emissive="#ffb120" emissiveIntensity={1.6} /></mesh></group>;
 }
 
-/** Suspension bridge with towers and cables. */
-export function Bridge({ a, b }: { a: V2; b: V2 }) {
-  const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) + 1.2;
-  const cables = useMemo(() => [-1.25, 1.25].map((z) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.5, 0.5], [-0.27, 3.6], [0, 1.1], [0.27, 3.6], [0.5, 0.5]].map(([x, y]) => new THREE.Vector3(x * len, y, z))), 60, 0.05, 6)), [len]);
-  return <group position={[(a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2]} rotation={[0, -Math.atan2(dz, dx), 0]}>
-    <Box p={[0, -0.13, 0]} s={[len, 0.22, 2.5]} c="#6b6e74" /><Box p={[0, 0, 0]} s={[len, 0.03, 0.1]} c="#f2d65c" />
-    {cables.map((g, i) => <mesh key={i} geometry={g} castShadow><M c="#4a4f57" r={0.4} m={0.6} /></mesh>)}
-    {[-0.27, 0.27].map((k) => <group key={k} position={[k * len, 0, 0]}>{[-1.25, 1.25].map((z) => <Box key={z} p={[0, 1, z]} s={[0.55, 5.4, 0.34]} c="#a2563f" />)}<Box p={[0, 3.55, 0]} s={[0.55, 0.45, 2.8]} c="#a2563f" /><Box p={[0, 2.4, 0]} s={[0.4, 0.22, 2.5]} c="#a2563f" /></group>)}
-    {Array.from({ length: Math.floor(len) }, (_, i) => { const x = -len / 2 + 0.6 + i; const u = Math.abs(x / len); const h = u < 0.27 ? 1.1 + (u / 0.27) ** 2 * 2.5 : 0.5 + ((0.5 - u) / 0.23) ** 2 * 3.1; return [-1.25, 1.25].map((z) => <Box key={`${i}${z}`} p={[x, h / 2, z]} s={[0.04, h, 0.04]} c="#4a4f57" />); })}
-  </group>;
-}
-
 function Boat({ r, speed, phase, c }: { r: number; speed: number; phase: number; c: string }) {
   const g = useRef<THREE.Group>(null);
   useFrame(({ clock }) => { const t = clock.elapsedTime * speed + phase; g.current?.position.set(Math.cos(t) * r, -1.15 + Math.sin(t * 20) * 0.04, Math.sin(t) * r * 0.6 + 13); if (g.current) g.current.rotation.y = -t - (speed > 0 ? Math.PI / 2 : -Math.PI / 2); });
@@ -159,13 +147,13 @@ function Boat({ r, speed, phase, c }: { r: number; speed: number; phase: number;
 export function Water({ night = false }: { night?: boolean }) {
   const tex = useMemo(() => {
     const cv = document.createElement("canvas"); cv.width = cv.height = 256;
-    const g = cv.getContext("2d")!; g.fillStyle = "#3f7f95"; g.fillRect(0, 0, 256, 256);
+    const g = cv.getContext("2d")!; g.fillStyle = "#7fa5b0"; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 90; i++) { g.strokeStyle = i % 3 ? "rgba(190,230,235,0.28)" : "rgba(25,80,105,0.35)"; g.lineWidth = 2; const x = (i * 83) % 256, y = (i * 47) % 256; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 9, y - 4, x + 18, y); g.stroke(); }
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 40); t.colorSpace = THREE.SRGBColorSpace; return t;
   }, []);
   useFrame(({ clock }) => { tex.offset.set(clock.elapsedTime * 0.006, Math.sin(clock.elapsedTime * 0.3) * 0.01); });
   return <>
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.35, 0]} receiveShadow><planeGeometry args={[600, 600]} /><meshStandardMaterial map={tex} color={night ? "#6f86b8" : "#ffffff"} roughness={0.45} metalness={0.1} /></mesh>
-    <Boat r={27} speed={0.06} phase={0} c="#c4553a" /><Boat r={45} speed={-0.035} phase={2.4} c="#2f4a52" /><Boat r={62} speed={0.025} phase={4} c="#e8b730" />
+    <Boat r={34} speed={0.06} phase={0} c="#c4553a" /><Boat r={58} speed={-0.035} phase={2.4} c="#2f4a52" /><Boat r={82} speed={0.025} phase={4} c="#e8b730" />
   </>;
 }

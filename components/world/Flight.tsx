@@ -10,7 +10,7 @@ export type Trip = { from: PlaceId; to: PlaceId; t: number; dur: number };
 
 export const tripSeconds = (from: PlaceId, to: PlaceId) => {
   const a = spotOf(from), b = spotOf(to);
-  return Math.min(11, 5 + Math.hypot(b[0] - a[0], b[1] - a[1]) / 14);
+  return Math.min(6.5, 2.8 + Math.hypot(b[0] - a[0], b[1] - a[1]) / 32);
 };
 
 /** Position along the arc: ease out of the airport, climb, descend, ease in. */
