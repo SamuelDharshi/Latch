@@ -7,8 +7,8 @@ export type P3 = [number, number, number];
 export const M = ({ c, r = 0.85, m = 0 }: { c: string; r?: number; m?: number }) => <meshStandardMaterial color={c} roughness={r} metalness={m} />;
 export const Box = ({ p, s, c, ry = 0 }: { p: P3; s: P3; c: string; ry?: number }) => <mesh position={p} rotation={[0, ry, 0]} castShadow receiveShadow><boxGeometry args={s} /><M c={c} /></mesh>;
 export const Cyl = ({ p, a, c, seg = 24, m = 0 }: { p: P3; a: [number, number, number]; c: string; seg?: number; m?: number }) => <mesh position={p} castShadow receiveShadow><cylinderGeometry args={[a[0], a[1], a[2], seg]} /><M c={c} r={m ? 0.3 : 0.85} m={m} /></mesh>;
-const Ball = ({ p, r, c, m = 0 }: { p: P3; r: number; c: string; m?: number }) => <mesh position={p} castShadow><sphereGeometry args={[r, 24, 18]} /><M c={c} r={m ? 0.3 : 0.8} m={m} /></mesh>;
-const Pyramid = ({ p, w, h, c, seg = 4 }: { p: P3; w: number; h: number; c: string; seg?: number }) => <mesh position={p} rotation={[0, Math.PI / 4, 0]} castShadow><coneGeometry args={[w, h, seg]} /><M c={c} /></mesh>;
+export const Ball = ({ p, r, c, m = 0 }: { p: P3; r: number; c: string; m?: number }) => <mesh position={p} castShadow><sphereGeometry args={[r, 24, 18]} /><M c={c} r={m ? 0.3 : 0.8} m={m} /></mesh>;
+export const Pyramid = ({ p, w, h, c, seg = 4 }: { p: P3; w: number; h: number; c: string; seg?: number }) => <mesh position={p} rotation={[0, Math.PI / 4, 0]} castShadow><coneGeometry args={[w, h, seg]} /><M c={c} /></mesh>;
 
 function windowTexture(wall: string, glass: string, lit: string) {
   const cv = document.createElement("canvas");
@@ -41,9 +41,9 @@ export function Tower({ p, s, wall, glass = "#2f4a5c", lit = "#ffd983", roof }: 
 export function Tree({ p, s = 1, c = "#5f8a3f" }: { p: P3; s?: number; c?: string }) {
   return <group position={p} scale={s}><Cyl p={[0, 0.5, 0]} a={[0.12, 0.18, 1]} c="#7a5236" seg={8} />{([[0, 1.35, 0, 0.7], [0.4, 1.1, 0.2, 0.45], [-0.35, 1.15, -0.2, 0.5]] as const).map(([x, y, z, r], i) => <mesh key={i} position={[x, y, z]} castShadow><icosahedronGeometry args={[r, 1]} /><meshStandardMaterial color={c} flatShading /></mesh>)}</group>;
 }
-const Palm = ({ p, s = 1 }: { p: P3; s?: number }) => <group position={p} scale={s}><mesh position={[0.1, 1.1, 0]} rotation={[0, 0, -0.1]} castShadow><cylinderGeometry args={[0.1, 0.17, 2.2, 8]} /><M c="#9a7048" /></mesh>{[0, 1, 2, 3, 4, 5].map((i) => <group key={i} position={[0.22, 2.2, 0]} rotation={[0, (i * Math.PI) / 3, -0.35]}><mesh position={[0.55, 0, 0]} castShadow><boxGeometry args={[1.15, 0.05, 0.32]} /><M c="#3f8a4c" /></mesh></group>)}</group>;
+export const Palm = ({ p, s = 1 }: { p: P3; s?: number }) => <group position={p} scale={s}><mesh position={[0.1, 1.1, 0]} rotation={[0, 0, -0.1]} castShadow><cylinderGeometry args={[0.1, 0.17, 2.2, 8]} /><M c="#9a7048" /></mesh>{[0, 1, 2, 3, 4, 5].map((i) => <group key={i} position={[0.22, 2.2, 0]} rotation={[0, (i * Math.PI) / 3, -0.35]}><mesh position={[0.55, 0, 0]} castShadow><boxGeometry args={[1.15, 0.05, 0.32]} /><M c="#3f8a4c" /></mesh></group>)}</group>;
 export const Lamp = ({ p }: { p: P3 }) => <group position={p}><Cyl p={[0, 0.8, 0]} a={[0.05, 0.07, 1.6]} c="#3a3f45" seg={8} /><mesh position={[0, 1.7, 0]}><sphereGeometry args={[0.16, 12, 12]} /><meshStandardMaterial color="#ffe7a8" emissive="#ffcf5a" emissiveIntensity={0.9} /></mesh></group>;
-const Road = ({ p, s }: { p: V2; s: V2 }) => <group><Box p={[p[0], 0.03, p[1]]} s={[s[0], 0.04, s[1]]} c="#4c4f55" />{Array.from({ length: Math.floor(Math.max(...s) / 2) }, (_, i) => { const along = s[0] > s[1]; const k = -Math.max(...s) / 2 + 1 + i * 2; return <Box key={i} p={[p[0] + (along ? k : 0), 0.06, p[1] + (along ? 0 : k)]} s={along ? [0.8, 0.02, 0.1] : [0.1, 0.02, 0.8]} c="#f2d65c" />; })}</group>;
+export const Road = ({ p, s }: { p: V2; s: V2 }) => <group><Box p={[p[0], 0.03, p[1]]} s={[s[0], 0.04, s[1]]} c="#4c4f55" />{Array.from({ length: Math.floor(Math.max(...s) / 2) }, (_, i) => { const along = s[0] > s[1]; const k = -Math.max(...s) / 2 + 1 + i * 2; return <Box key={i} p={[p[0] + (along ? k : 0), 0.06, p[1] + (along ? 0 : k)]} s={along ? [0.8, 0.02, 0.1] : [0.1, 0.02, 0.8]} c="#f2d65c" />; })}</group>;
 type V2 = [number, number];
 
 function Taxi({ z, speed, offset }: { z: number; speed: number; offset: number }) {
@@ -90,7 +90,7 @@ const SailHotel = ({ p }: { p: P3 }) => <group position={p}><Cyl p={[0, 0.2, 0]}
 
 export function Dubai() {
   const plane = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => { const t = clock.elapsedTime * 0.28; const g = plane.current; if (g) { g.position.set(-27 + Math.cos(t) * 13, 12 + Math.sin(t * 2) * 0.5, 1 + Math.sin(t) * 9); g.rotation.set(0, -t - Math.PI / 2, 0.18); } });
+  useFrame(({ clock }) => { const t = clock.elapsedTime * 0.28; const g = plane.current; if (g) { g.position.set(-27 + Math.cos(t) * 13, 15 + Math.sin(t * 2) * 0.5, 1 + Math.sin(t) * 9); g.rotation.set(0, -t - Math.PI / 2, 0.18); } });
   return <group>
     <BurjKhalifa p={[-30.5, 0, -2.5]} /><SailHotel p={[-22, 0, -4]} />
     <Tower p={[-34, 0, 3]} s={[2, 5.5, 2]} wall="#c9a86a" glass="#6fb6c9" /><Tower p={[-26, 0, -5.4]} s={[1.8, 7, 1.8]} wall="#8fb0c2" glass="#dff2f8" />
@@ -118,21 +118,6 @@ export function MoneyQuarter() {
   </group>;
 }
 
-export function Brooklyn() {
-  const hand = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }) => { if (hand.current) hand.current.rotation.z = -clock.elapsedTime * 0.6; });
-  return <group>
-    <group position={[0, 0, -29]}>
-      <Tower p={[0, 0, 0]} s={[2.8, 6, 2.8]} wall="#a95f45" lit="#ffe2a0" /><Box p={[0, 7, 0]} s={[3.2, 2, 3.2]} c="#e9dfcc" /><Pyramid p={[0, 9, 0]} w={2.5} h={2} c="#2f4a52" />
-      <mesh position={[0, 7, 1.63]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.8, 0.8, 0.06, 32]} /><M c="#fbf7ee" /></mesh>
-      <group position={[0, 7, 1.7]}><mesh ref={hand}><boxGeometry args={[0.09, 1.3, 0.04]} /><M c="#0f766e" /></mesh><Box p={[0.2, 0, 0]} s={[0.46, 0.1, 0.04]} c="#2b2b2b" /></group>
-    </group>
-    {[-7, -4.4, 4.4, 7].map((x, i) => <Tower key={x} p={[x, 0, -31]} s={[2.4, 3 + (i % 2), 2.4]} wall={["#9a4f3c", "#b8795a", "#7e463a", "#c09070"][i]} />)}
-    <Tower p={[-7.2, 0, -26]} s={[2.4, 2.6, 2.2]} wall="#8c6a55" /><Tower p={[7.2, 0, -26]} s={[2.4, 3.4, 2.2]} wall="#a35a46" />
-    <Tree p={[-4, 0, -22]} c="#d99a2b" /><Tree p={[5, 0, -22]} /><Lamp p={[-2, 0, -22]} /><Lamp p={[3, 0, -26]} />
-  </group>;
-}
-
 export function Liberty({ p }: { p: P3 }) {
   const g = "#6fbfae";
   return <group position={p}><Cyl p={[0, -0.9, 0]} a={[2.2, 2.5, 1.2]} c="#9d8f78" seg={10} /><Box p={[0, 0.4, 0]} s={[1.8, 1.4, 1.8]} c="#c9b99a" /><Box p={[0, 1.4, 0]} s={[1.2, 0.7, 1.2]} c="#c9b99a" /><Cyl p={[0, 2.9, 0]} a={[0.28, 0.65, 2.4]} c={g} seg={12} /><Ball p={[0, 4.4, 0]} r={0.28} c={g} />{[-2, -1, 0, 1, 2].map((i) => <mesh key={i} position={[i * 0.14, 4.75 - Math.abs(i) * 0.05, 0]} rotation={[0, 0, -i * 0.35]}><coneGeometry args={[0.05, 0.34, 6]} /><M c={g} /></mesh>)}<mesh position={[0.46, 4.4, 0]} rotation={[0, 0, -0.45]} castShadow><cylinderGeometry args={[0.09, 0.11, 1.3, 8]} /><M c={g} /></mesh><mesh position={[0.76, 5.15, 0]}><sphereGeometry args={[0.2, 12, 12]} /><meshStandardMaterial color="#ffd25a" emissive="#ffb120" emissiveIntensity={1.6} /></mesh></group>;
@@ -152,7 +137,7 @@ export function Bridge({ a, b }: { a: V2; b: V2 }) {
 
 function Boat({ r, speed, phase, c }: { r: number; speed: number; phase: number; c: string }) {
   const g = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => { const t = clock.elapsedTime * speed + phase; g.current?.position.set(Math.cos(t) * r, -1.15 + Math.sin(t * 20) * 0.04, -8 + Math.sin(t) * r * 0.8); if (g.current) g.current.rotation.y = -t - (speed > 0 ? Math.PI / 2 : -Math.PI / 2); });
+  useFrame(({ clock }) => { const t = clock.elapsedTime * speed + phase; g.current?.position.set(Math.cos(t) * r, -1.15 + Math.sin(t * 20) * 0.04, Math.sin(t) * r * 0.6 + 13); if (g.current) g.current.rotation.y = -t - (speed > 0 ? Math.PI / 2 : -Math.PI / 2); });
   return <group ref={g}><Box p={[0, 0, 0]} s={[2, 0.4, 0.8]} c={c} /><Box p={[-0.3, 0.4, 0]} s={[0.8, 0.4, 0.55]} c="#f4efe4" /><mesh position={[-1.7, -0.16, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[1.8, 0.5]} /><meshBasicMaterial color="#e6f4f2" transparent opacity={0.45} /></mesh></group>;
 }
 
@@ -161,11 +146,11 @@ export function Water() {
     const cv = document.createElement("canvas"); cv.width = cv.height = 256;
     const g = cv.getContext("2d")!; g.fillStyle = "#3f7f95"; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 90; i++) { g.strokeStyle = i % 3 ? "rgba(190,230,235,0.28)" : "rgba(25,80,105,0.35)"; g.lineWidth = 2; const x = (i * 83) % 256, y = (i * 47) % 256; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 9, y - 4, x + 18, y); g.stroke(); }
-    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 30); t.colorSpace = THREE.SRGBColorSpace; return t;
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 40); t.colorSpace = THREE.SRGBColorSpace; return t;
   }, []);
   useFrame(({ clock }) => { tex.offset.set(clock.elapsedTime * 0.006, Math.sin(clock.elapsedTime * 0.3) * 0.01); });
   return <>
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.35, 0]} receiveShadow><planeGeometry args={[420, 420]} /><meshStandardMaterial map={tex} roughness={0.45} metalness={0.1} /></mesh>
-    <Boat r={16} speed={0.09} phase={0} c="#c4553a" /><Boat r={21} speed={-0.06} phase={2.4} c="#2f4a52" /><Boat r={38} speed={0.035} phase={4} c="#e8b730" />
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.35, 0]} receiveShadow><planeGeometry args={[600, 600]} /><meshStandardMaterial map={tex} roughness={0.45} metalness={0.1} /></mesh>
+    <Boat r={27} speed={0.06} phase={0} c="#c4553a" /><Boat r={45} speed={-0.035} phase={2.4} c="#2f4a52" /><Boat r={62} speed={0.025} phase={4} c="#e8b730" />
   </>;
 }
