@@ -23,7 +23,7 @@ function fromFixed(v: bigint, dp: number): number {
 
 /** USDC human → 6dp units */
 export const toUnits = (usd: number): bigint => toFixed(usd, USD_DECIMALS);
-/** 6dp units → mUSD human */
+/** 6dp units → USDC human */
 export const fromUnits = (u: bigint): number => fromFixed(u, USD_DECIMALS);
 
 /** price → 1e8 */
