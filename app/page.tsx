@@ -1,55 +1,40 @@
-"use client";
 import Link from "next/link";
-import { ConciergeBox } from "@/components/ConciergeBox";
-import { useCatalogue, timeLeft, type P } from "@/components/useProducts";
+import { ArrowRight, Bot, Plane, ShieldCheck, Send } from "lucide-react";
+import { Hero } from "@/components/Hero";
+import { Reveal } from "@/components/Reveal";
+import { Sponsors } from "@/components/Sponsors";
+import { Footer } from "@/components/Footer";
 
-function Card({ p }: { p: P }) {
-  const fx = p.class === "fx";
-  return (
-    <Link href={`/lock/${p.productId}`} className="card block transition hover:border-lock">
-      <div className="flex items-center justify-between">
-        <div className="font-semibold">{p.label}{p.demo && <span className="ml-2 rounded bg-amber-100 px-1.5 text-[11px] text-amber-800">DEMO</span>}</div>
-        <span className="text-xs text-slate-500">{timeLeft(p.expiryTs)} window</span>
-      </div>
-      <div className="mt-1 text-sm text-slate-600">
-        {p.class === "fare" && "Pays you cash if the fare rises before you book."}
-        {fx && `Guarantees what arrives in ${p.quoteCcy}, up to ${(p.cap * 100).toFixed(0)}%.`}
-        {p.class === "crypto" && `Pays if HBAR rises, up to ${(p.cap * 100).toFixed(0)}%.`}
-      </div>
-      <div className="mt-2 text-xs text-slate-400">{p.ensName ?? p.slug}</div>
-    </Link>
-  );
-}
+const cards = [
+  [Plane, "Flight fares", "Fare goes up before you book? Get the difference."],
+  [Send, "Money home", "Guarantee what your family receives next payday."],
+  [Bot, "Run by an agent", "It prices, sells, hedges and pays. Every decision is public."],
+  [ShieldCheck, "Fully collateralised", "The maximum payout is reserved the moment you buy."],
+] as const;
 
 export default function Home() {
-  const { data, error } = useCatalogue();
-  const prods = data?.products ?? [];
-  const primary = prods.filter((p) => p.tier === "primary");
-  const demo = prods.filter((p) => p.tier === "harness");
   return (
-    <div className="space-y-5">
-      <section className="pt-4">
-        <h1 className="text-3xl font-extrabold leading-tight">Lock today&apos;s price.<br />Pay a little. Buy later.</h1>
-        <p className="mt-2 text-slate-600">A flight you haven&apos;t booked, or the money your family receives next payday. If the price moves against you, Latch pays the difference.</p>
+    <>
+      <Hero />
+      <section className="mx-auto max-w-5xl px-4 py-24">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {cards.map(([Icon, title, text], i) => (
+            <Reveal key={title} delay={i * 0.08}>
+              <div className="card h-full transition hover:-translate-y-0.5 hover:shadow-lg">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-lock-soft text-lock"><Icon size={22} /></span>
+                <h3 className="mt-4 text-xl font-bold">{title}</h3>
+                <p className="mt-1 text-slate-600">{text}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
       </section>
-      <ConciergeBox />
-      {error && <div className="card text-rose-700">Couldn&apos;t load products: {error}</div>}
-      {!data && !error && <div className="card animate-pulse text-slate-400">Reading the catalogue from ENS…</div>}
-      {data && (
-        <>
-          <section className="space-y-3">
-            <div className="label">Flight fares & money home</div>
-            {primary.length === 0 && <div className="card text-sm text-slate-500">No live locks right now. The agent lists them each cycle.</div>}
-            {primary.map((p) => <Card key={p.productId} p={p} />)}
-          </section>
-          <section className="space-y-3">
-            <div className="flex items-center gap-2"><div className="h-px flex-1 bg-slate-200" /><span className="label">Live demo</span><div className="h-px flex-1 bg-slate-200" /></div>
-            {demo.map((p) => <Card key={p.productId} p={p} />)}
-            {demo.length === 0 && <div className="text-xs text-slate-400">No HBAR demo product live.</div>}
-          </section>
-          <p className="text-xs text-slate-400">Catalogue discovered via {prods[0]?.discoveredVia === "ens" ? `ENS (${data.ensRoot})` : "vault events (ENS not configured)"}.</p>
-        </>
-      )}
-    </div>
+      <Reveal className="mx-auto max-w-5xl px-4 pb-24"><Sponsors /></Reveal>
+      <Reveal className="px-4 pb-10 text-center">
+        <h2 className="text-4xl font-bold">Pick a price to lock.</h2>
+        <Link href="/market" className="btn-primary mt-5">Open market <ArrowRight size={18} /></Link>
+      </Reveal>
+      <Footer />
+    </>
   );
 }
