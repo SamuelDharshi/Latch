@@ -19,7 +19,7 @@ export function Navbar() {
   if (path === "/") return null; // the harbour has its own controls
   return (
     <header className={`fixed inset-x-0 top-0 z-50 flex justify-center transition-all duration-300 ${scrolled ? "pt-3" : "pt-5"}`}>
-      <nav className={`flex w-[min(1100px,calc(100%-1.5rem))] items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 transition-all duration-300 ${scrolled ? "border-slate-200/70 bg-white/70 shadow-sm backdrop-blur-xl" : "border-transparent"}`}>
+      <nav className={`flex w-[min(1100px,calc(100%-1.5rem))] items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 transition-all duration-300 ${scrolled ? "border-b-4 border-[#d9cdb8] bg-[#fbf7ef]/90 shadow-lg backdrop-blur-xl" : "border-transparent"}`}>
         <Link href="/" className="flex items-center gap-2 font-title text-lg font-bold"><Logo className="h-6 w-6 text-lock" />Latch</Link>
         <div className="flex items-center gap-1 overflow-x-auto text-sm">
           {links.map(([href, text]) => (

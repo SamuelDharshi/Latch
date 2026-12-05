@@ -13,7 +13,7 @@
   --font-mono: var(--f-num), ui-monospace, monospace;
 }
 
-body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); }
+body { background: linear-gradient(180deg, #8fbcc4 0, var(--color-paper) 420px) no-repeat var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); }
 h1, h2, h3 { font-family: var(--font-title); letter-spacing: -0.02em; }
 
 @utility card { @apply rounded-2xl bg-[#fbf7ef] border border-[#e6dcc8] border-b-4 p-5; }
