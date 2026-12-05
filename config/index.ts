@@ -20,6 +20,7 @@ export const CONFIG = {
   ensRoot: e("ENS_ROOT", "latch.eth")!,
   appUrl: e("NEXT_PUBLIC_APP_URL", "http://localhost:3000")!,
   x402Facilitator: e("X402_FACILITATOR_URL", "https://api.testnet.blocky402.com")!,
+  x402QuotePriceUsdc: e("X402_QUOTE_PRICE_USDC_ATOMIC", "10000")!, // 0.01 USDC
   x402QuotePriceTinybar: e("X402_QUOTE_PRICE_TINYBAR", "5000000")!, // 0.05 HBAR
   loadBpsMin: 2500,
   loadBpsMax: 7500,

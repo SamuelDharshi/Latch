@@ -13,8 +13,9 @@ export async function GET(req: Request) {
   return withX402(req, `Latch signed lock quote for ${product}`, async () => {
     const r = await quote(product, notional, { channel: "x402", buyer: u.searchParams.get("buyer") ?? undefined });
     return Response.json(r, { status: r.status === "ok" ? 200 : 422 });
-  }, async ({ tx, payer: p, amount }) => {
+  }, async ({ tx, payer: p, amount, asset }) => {
     payer = p;
-    await recordRevenue("x402-fee", Number(amount) / 1e8, "HBAR", `quote ${product} for ${payer ?? "unknown"}`, tx);
+    const isUsdc = asset === "0.0.429274";
+    await recordRevenue("x402-fee", Number(amount) / (isUsdc ? 1e6 : 1e8), isUsdc ? "USDC" : "HBAR", `quote ${product} for ${payer ?? "unknown"}`, tx);
   });
 }

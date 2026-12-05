@@ -22,18 +22,19 @@ function server() {
 
 export async function requirementsFor(description: string) {
   const s = await server();
-  return s.buildPaymentRequirements({
-    scheme: "exact", network: X402_NETWORK, payTo: requireEnv("HEDERA_ACCOUNT_ID"),
-    price: { amount: CONFIG.x402QuotePriceTinybar, asset: "0.0.0" }, // HBAR, tinybars
-    maxTimeoutSeconds: 120, extra: { description },
-  });
+  const base = { scheme: "exact", network: X402_NETWORK, payTo: requireEnv("HEDERA_ACCOUNT_ID"), maxTimeoutSeconds: 120, extra: { description } };
+  const [usdc, hbar] = await Promise.all([
+    s.buildPaymentRequirements({ ...base, price: { amount: CONFIG.x402QuotePriceUsdc, asset: "0.0.429274" } }),
+    s.buildPaymentRequirements({ ...base, price: { amount: CONFIG.x402QuotePriceTinybar, asset: "0.0.0" } }),
+  ]);
+  return [...usdc, ...hbar];
 }
 
 /**
  * Wraps a paid handler. Returns 402 with requirements when unpaid; verifies, runs the handler, then settles.
  * The settled Hedera tx id is returned in PAYMENT-RESPONSE and passed to onPaid for the ledger.
  */
-export async function withX402(req: Request, description: string, handler: () => Promise<Response>, onPaid?: (info: { tx: string; payer?: string; amount: string }) => Promise<void>): Promise<Response> {
+export async function withX402(req: Request, description: string, handler: () => Promise<Response>, onPaid?: (info: { tx: string; payer?: string; amount: string; asset: string }) => Promise<void>): Promise<Response> {
   const s = await server();
   const accepts = await requirementsFor(description);
   const resource = { url: req.url, description, mimeType: "application/json", serviceName: "Latch underwriter" };
@@ -58,7 +59,7 @@ export async function withX402(req: Request, description: string, handler: () =>
   if (res.status >= 400) return res; // don't charge for failed work
   const settled = await s.settlePayment(payload, reqs);
   if (!settled.success) return Response.json({ error: "settlement failed", reason: settled.errorReason }, { status: 402 });
-  if (onPaid) await onPaid({ tx: settled.transaction, payer: settled.payer ?? v.payer, amount: reqs.amount });
+  if (onPaid) await onPaid({ tx: settled.transaction, payer: settled.payer ?? v.payer, amount: reqs.amount, asset: reqs.asset });
   const body = await res.text();
   return new Response(body, { status: res.status, headers: { "content-type": "application/json", "PAYMENT-RESPONSE": encodePaymentResponseHeader(settled) } });
 }

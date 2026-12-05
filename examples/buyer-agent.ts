@@ -18,7 +18,7 @@ const pub = createPublicClient({ chain: hedera, transport: http() });
 const text = (name: string, k: string) => ens.getEnsText({ name, key: k }).then((v) => v ?? "");
 
 // 1. discover: underwriter → catalogue → live products
-const endpoint = await text(`underwriter.${ROOT}`, "x402.endpoint");
+const endpoint = process.env.X402_ENDPOINT || (await text(`underwriter.${ROOT}`, "x402.endpoint"));
 const catalogue = await text(`underwriter.${ROOT}`, "latch.catalogue");
 const live = (await text(catalogue, "latch.live")).split(",").filter(Boolean);
 const slug = process.argv[2] ?? live.find((s) => !s.startsWith("hbar")) ?? live[0];
@@ -27,7 +27,10 @@ console.log(`ENS: ${endpoint} | ${live.length} live locks | buying ${slug}.${cat
 
 // 2. pay for a signed quote over x402
 const signer = createClientHederaSigner(process.env.BUYER_ACCOUNT_ID!, PrivateKey.fromStringECDSA(key), { network: "hedera:testnet" });
-const pay = wrapFetchWithPayment(fetch, new x402Client().register("hedera:testnet", new ExactHederaScheme(signer)));
+// pay in USDC or HBAR on Hedera testnet only, never more than 0.02 USDC / 0.1 HBAR
+const x402 = new x402Client().register("hedera:testnet", new ExactHederaScheme(signer));
+x402.setSpendControls({ maxAmountPerPayment: "$0.02", allowedAssets: [{ network: "hedera:testnet", asset: "0.0.0", maxAmountPerPayment: "10000000" }] });
+const pay = wrapFetchWithPayment(fetch, x402);
 const res = await pay(`${endpoint}?product=${slug}&notional=${process.argv[3] ?? "20"}&buyer=${wallet.account.address}`);
 const { quote: q } = (await res.json()) as { quote: { productId: `0x${string}`; notional: string; premium: string; validUntil: string; nonce: string; signature: `0x${string}`; human: { premium: number } } };
 console.log(`x402 paid (${res.headers.get("payment-response") ? "settled" : "?"}); premium ${q.human.premium} USDC`);
