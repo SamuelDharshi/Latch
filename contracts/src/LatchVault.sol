@@ -12,6 +12,11 @@ interface IHRC719 {
     function associate() external returns (uint256);
 }
 
+interface IAggregatorV3 {
+    function getRoundData(uint80 roundId) external view returns (uint80, int256, uint256, uint256, uint80);
+    function decimals() external view returns (uint8);
+}
+
 /// @title LatchVault: fully collateralised price-lock ladders, underwritten by an agent.
 /// @notice Invariant: usd.balanceOf(this) >= reservedCollateral, always.
 ///         Every lock reserves its maximum payout (notional * cap) at purchase.
@@ -22,6 +27,7 @@ contract LatchVault is EIP712 {
     uint8 public constant DOWN = 1;
     uint8 public constant SRC_PYTH = 0;
     uint8 public constant SRC_ATTESTED = 1;
+    uint8 public constant SRC_CHAINLINK = 2; // pythFeedId holds the aggregator address
     uint8 public constant OPEN = 0;
     uint8 public constant SETTLED = 1;
 
@@ -66,6 +72,8 @@ contract LatchVault is EIP712 {
     uint256 public nextPositionId = 1;
     uint256 public maxLagSecs = 120;
     uint256 public maxConfBps = 50; // 0.5%
+    /// Chainlink updates on deviation/heartbeat (24h on Hedera testnet), so its window is wider.
+    uint256 public constant CHAINLINK_MAX_LAG = 26 hours;
 
     mapping(bytes32 => Product) internal _products;
     mapping(uint256 => Position) public positions;
@@ -152,7 +160,8 @@ contract LatchVault is EIP712 {
         if (_products[productId].exists) revert BadProduct();
         if (expiryTs <= block.timestamp) revert BadProduct();
         if (strikes.length == 0 || strikes.length > 8) revert BadProduct();
-        if (direction > DOWN || sourceKind > SRC_ATTESTED) revert BadProduct();
+        if (direction > DOWN || sourceKind > SRC_CHAINLINK) revert BadProduct();
+        if (sourceKind == SRC_CHAINLINK && pythFeedId == bytes32(0)) revert BadProduct();
         if (capBps == 0 || capBps > 10_000) revert BadProduct();
         Product storage p = _products[productId];
         p.assetId = assetId;
@@ -237,6 +246,22 @@ contract LatchVault is EIP712 {
             (bool ok,) = msg.sender.call{value: msg.value - fee}("");
             ok;
         }
+    }
+
+    /// @notice Anyone may settle a Chainlink product. Only ONE round qualifies: the first one updated at or after
+    ///         expiry, so the caller cannot choose a favourable price.
+    function settleChainlink(bytes32 productId, uint80 roundId) external {
+        Product storage p = _products[productId];
+        if (!p.exists || p.status != OPEN || p.sourceKind != SRC_CHAINLINK || block.timestamp < p.expiryTs) {
+            revert NotSettleable();
+        }
+        IAggregatorV3 feed = IAggregatorV3(address(uint160(uint256(p.pythFeedId))));
+        (, int256 answer,, uint256 updatedAt,) = feed.getRoundData(roundId);
+        (,,, uint256 prevUpdatedAt,) = feed.getRoundData(roundId - 1);
+        if (answer <= 0 || updatedAt < p.expiryTs || updatedAt - p.expiryTs > CHAINLINK_MAX_LAG) revert BadObservation();
+        if (prevUpdatedAt == 0 || prevUpdatedAt >= p.expiryTs) revert BadObservation();
+        uint256 px = _to1e8(uint256(answer), -int32(uint32(feed.decimals())));
+        _settle(productId, p, px, updatedAt, bytes32(uint256(roundId)));
     }
 
     function observationDigest(bytes32 productId, uint256 price, uint256 publishTime, bytes32 evidenceHash)

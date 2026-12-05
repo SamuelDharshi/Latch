@@ -10,6 +10,7 @@ export const vaultAbi = parseAbi([
   "function createProduct(bytes32 productId, bytes32 assetId, uint8 direction, uint8 sourceKind, bytes32 pythFeedId, uint64 expiryTs, uint256[] strikes, uint16 capBps, bool demo)",
   "function getProduct(bytes32 productId) view returns (Product)",
   "function buyLock(bytes32 productId, uint256 notional, uint256 premium, uint256 validUntil, uint256 nonce, bytes agentSig) returns (uint256)",
+  "function settleChainlink(bytes32 productId, uint80 roundId)",
   "function settlePyth(bytes32 productId, bytes[] priceUpdate) payable",
   "function settleAttested(bytes32 productId, uint256 price, uint256 publishTime, bytes32 evidenceHash, bytes agentSig)",
   "function claim(uint256 positionId) returns (uint256)",
@@ -74,7 +75,7 @@ export const vaultDomain = () => ({ name: "LatchVault", version: "1", chainId: 2
 export type OnchainProduct = {
   productId: Hex;
   direction: Direction;
-  sourceKind: "pyth" | "attested";
+  sourceKind: "pyth" | "attested" | "chainlink";
   pythFeedId: Hex;
   expiryTs: number;
   strikes: number[];
@@ -91,7 +92,7 @@ export async function readProduct(productId: Hex): Promise<OnchainProduct> {
   return {
     productId,
     direction: p.direction === 0 ? "up" : "down",
-    sourceKind: p.sourceKind === 0 ? "pyth" : "attested",
+    sourceKind: (["pyth", "attested", "chainlink"] as const)[p.sourceKind],
     pythFeedId: p.pythFeedId,
     expiryTs: Number(p.expiryTs),
     strikes: p.strikes.slice(0, p.rungCount).map(fromPrice8),

@@ -30,6 +30,24 @@ contract MockPyth is IPyth {
     }
 }
 
+contract MockAggregator {
+    mapping(uint80 => int256) public answers;
+    mapping(uint80 => uint256) public times;
+
+    function set(uint80 id, int256 a, uint256 t) external {
+        answers[id] = a;
+        times[id] = t;
+    }
+
+    function decimals() external pure returns (uint8) {
+        return 8;
+    }
+
+    function getRoundData(uint80 id) external view returns (uint80, int256, uint256, uint256, uint80) {
+        return (id, answers[id], times[id], times[id], id);
+    }
+}
+
 abstract contract Base is Test {
     LatchVault vault;
     MockUSD usd;
@@ -268,6 +286,28 @@ contract LatchVaultTest is Base {
         assertEq(vault.claim(pid), 2e6);
         vm.expectRevert(LatchVault.NotClaimable.selector);
         vault.claim(pid);
+    }
+
+    function test_settleChainlinkOnlyFirstRoundAfterExpiry() public {
+        MockAggregator feed = new MockAggregator();
+        bytes32 id = keccak256("cl");
+        uint64 expiry = uint64(block.timestamp + 600);
+        vm.prank(agent);
+        vault.createProduct(id, "hbar", 0, 2, bytes32(uint256(uint160(address(feed)))), expiry, _strikes(0, 2e7, 200, 4), 200, false);
+        uint256 pid = _buy(user, id, 100e6, 161_200, 1);
+        feed.set(10, 20_000_000, expiry - 100);
+        vm.expectRevert(LatchVault.NotSettleable.selector);
+        vault.settleChainlink(id, 10);
+        vm.warp(expiry + 4000);
+        feed.set(11, 20_400_000, expiry + 900);
+        feed.set(12, 19_000_000, expiry + 3000);
+        vm.expectRevert(LatchVault.BadObservation.selector); // before expiry
+        vault.settleChainlink(id, 10);
+        vm.expectRevert(LatchVault.BadObservation.selector); // later round: cherry-pick
+        vault.settleChainlink(id, 12);
+        vault.settleChainlink(id, 11);
+        assertEq(vault.getProduct(id).settlementPrice, 20_400_000);
+        assertEq(vault.claim(pid), 2e6);
     }
 
     function test_attestedBadSigReverts() public {
