@@ -94,7 +94,7 @@ export async function hedgerCycle(force = false) {
       kind: "hedge", tx,
       inputs: { spot, deltaUsd: Number(deltaUsd.toFixed(4)), targetHbar: Number(targetHbar.toFixed(4)), heldHbar: Number(book.hbar.toFixed(4)), threshold: CONFIG.hedgeThreshold, venue: "SaucerSwap V1 0.0.19264" },
       decision: { hbarDelta: Number(diffHbar.toFixed(6)), quotedOut: quotedOut.toString(), minOut: minOut.toString(), slippage: CONFIG.maxSlippage, pnlUsd: Number(realised.toFixed(6)) },
-      why: `|Δ| ${Math.abs(diffUsd).toFixed(2)} USD > ${CONFIG.hedgeThreshold}: ${side} on SaucerSwap to track net delta ${deltaUsd.toFixed(2)} USD`,
+      why: `${Math.abs(diffUsd) > CONFIG.hedgeThreshold ? `|Δ| ${Math.abs(diffUsd).toFixed(2)} USD > ${CONFIG.hedgeThreshold}` : `forced first rebalance (|Δ| ${Math.abs(diffUsd).toFixed(2)} USD, threshold ${CONFIG.hedgeThreshold})`}: ${side} on SaucerSwap to track net delta ${deltaUsd.toFixed(2)} USD`,
     });
   } catch (e) {
     return logDecision({ kind: "refuse", inputs: { spot, deltaUsd, diffHbar }, why: `hedge not executed: ${(e as Error).message.slice(0, 200)}` });
