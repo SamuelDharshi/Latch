@@ -111,3 +111,12 @@ export function Australia() {
     <Palm p={[-7.6, 0, -1]} s={0.8} /><Tree p={[7.6, 0, 2]} s={0.8} /><Road p={[0, 1.4]} s={[10, 1]} />
   </group>;
 }
+
+export function Lagos() {
+  return <group>
+    <Tower p={[-4, 0, -4]} s={[2.4, 6.5, 2.4]} wall="#7f9a8c" glass="#c6e4d8" /><Tower p={[-0.8, 0, -5]} s={[2.2, 4.5, 2.2]} wall="#c9a86a" /><Tower p={[2.4, 0, -3.8]} s={[2.4, 3, 2.4]} wall="#b36a55" />
+    <group position={[6.2, 0, -3]}><Cyl p={[0, 2, 0]} a={[0.25, 0.7, 4]} c="#eee6d4" /><Torus p={[0, 4.4, 0]} a={[0.8, 0.14, Math.PI * 2]} c="#2f7d4f" /><Ball p={[0, 4.4, 0]} r={0.45} c="#eee6d4" /></group>
+    <group position={[3, 0.45, 2]}><Box p={[0, 0, 0]} s={[1.8, 0.7, 0.9]} c="#f2c01f" /><Box p={[0, 0.55, 0]} s={[1.6, 0.45, 0.88]} c="#f2c01f" /><Box p={[0, 0.2, 0.46]} s={[1.8, 0.12, 0.02]} c="#222" /></group>
+    <Palm p={[-7, 0, -1]} /><Palm p={[-6.4, 0, 3]} s={0.85} /><Palm p={[7.4, 0, 1]} /><Tree p={[7, 0, -6]} />
+  </group>;
+}
