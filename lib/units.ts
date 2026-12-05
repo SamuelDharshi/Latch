@@ -1,5 +1,5 @@
 // Every unit conversion in the repo goes through here (PRD §7.3).
-// mUSD = 6 dp. Prices = 1e8 fixed point. HBAR: tinybar 8 dp (in-contract), weibar 18 dp (JSON-RPC relay).
+// USDC = 6 dp. Prices = 1e8 fixed point. HBAR: tinybar 8 dp (in-contract), weibar 18 dp (JSON-RPC relay).
 
 export const USD_DECIMALS = 6;
 export const PRICE_DECIMALS = 8;
@@ -21,7 +21,7 @@ function fromFixed(v: bigint, dp: number): number {
   return neg ? -n : n;
 }
 
-/** mUSD human → 6dp units */
+/** USDC human → 6dp units */
 export const toUnits = (usd: number): bigint => toFixed(usd, USD_DECIMALS);
 /** 6dp units → mUSD human */
 export const fromUnits = (u: bigint): number => fromFixed(u, USD_DECIMALS);

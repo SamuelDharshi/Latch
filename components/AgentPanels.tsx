@@ -33,13 +33,13 @@ export function AgentPanels() {
         {r ? <>
           <div className="mt-1 text-2xl font-bold">{(util * 100).toFixed(1)}% <span className="text-sm font-normal text-slate-500">utilised</span></div>
           <div className="mt-2 h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-lock" style={{ width: `${util * 100}%` }} /></div>
-          <div className="mt-2 text-sm text-slate-600">reserved {r.reserved.toFixed(2)} / vault {r.balance.toFixed(2)} mUSD · free {r.free.toFixed(2)}</div>
+          <div className="mt-2 text-sm text-slate-600">reserved {r.reserved.toFixed(2)} / vault {r.balance.toFixed(2)} USDC · free {r.free.toFixed(2)}</div>
           <div className="text-sm">load <b>{r.loadBps} bps</b> = 2500 + 5000·u² {r.lowTreasury && <span className="text-amber-700">(treasury below floor: max load, no new listings)</span>}</div>
           {r.paused && <div className="text-sm font-semibold text-rose-700">Vault paused</div>}
         </> : <div className="text-sm text-slate-400">vault not reachable</div>}
       </div>
       <div className="card">
-        <div className="label">P&L (mUSD)</div>
+        <div className="label">P&L (USDC)</div>
         {stats ? <div className="mt-1 grid grid-cols-2 gap-1 text-sm">
           <span>Premiums</span><b>+{stats.revenue.premiums.toFixed(2)}</b>
           <span>Payouts</span><b>−{stats.payouts.toFixed(2)}</b>
@@ -49,13 +49,13 @@ export function AgentPanels() {
         </div> : <div className="text-sm text-slate-400">…</div>}
       </div>
       <div className="card sm:col-span-2">
-        <div className="label">Human-approval queue (locks above {d?.config.humanApprovalAbove ?? 1000} mUSD)</div>
+        <div className="label">Human-approval queue (locks above {d?.config.humanApprovalAbove ?? 1000} USDC)</div>
         <input className="input mt-2 text-sm" type="password" placeholder="operator token" value={token} onChange={(e) => setToken(e.target.value)} />
         <ul className="mt-2 space-y-2">
           {(d?.approvals ?? []).length === 0 && <li className="text-sm text-slate-500">Nothing waiting.</li>}
           {d?.approvals.map((a) => (
             <li key={a.requestId} className="flex items-center justify-between gap-2 rounded-xl border p-2 text-sm">
-              <span>{a.notional.toLocaleString()} mUSD · {a.productId.slice(0, 10)}… · {a.buyer?.slice(0, 8)}</span>
+              <span>{a.notional.toLocaleString()} USDC · {a.productId.slice(0, 10)}… · {a.buyer?.slice(0, 8)}</span>
               <span className="flex gap-2"><button className="btn-ghost py-1" onClick={() => decide(a.requestId, false)}>Deny</button><button className="btn-primary py-1" onClick={() => decide(a.requestId, true)}>Approve</button></span>
             </li>
           ))}

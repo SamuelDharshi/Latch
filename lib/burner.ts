@@ -23,17 +23,17 @@ export const browserWallet = () => createWalletClient({ account: privateKeyToAcc
 export async function balances(usd: Hex) {
   const pc = browserPublic();
   const a = burnerAddress();
-  const [hbar, musd] = await Promise.all([pc.getBalance({ address: a }), pc.readContract({ address: usd, abi: erc20Abi, functionName: "balanceOf", args: [a] }).catch(() => 0n)]);
-  return { hbar: Number(hbar) / 1e18, musd: Number(musd) / 1e6 };
+  const [hbar, usdc] = await Promise.all([pc.getBalance({ address: a }), pc.readContract({ address: usd, abi: erc20Abi, functionName: "balanceOf", args: [a] }).catch(() => 0n)]);
+  return { hbar: Number(hbar) / 1e18, usdc: Number(usdc) / 1e6 };
 }
 
 export async function ensureFunded(usd: Hex, premiumUnits: bigint, onStatus: (s: string) => void) {
   const b = await balances(usd);
-  if (b.hbar >= 0.5 && BigInt(Math.round(b.musd * 1e6)) >= premiumUnits) return;
-  onStatus("Funding your play-money wallet…");
+  if (b.hbar >= 0.5 && BigInt(Math.round(b.usdc * 1e6)) >= premiumUnits) return;
+  onStatus("Funding your testnet wallet…");
   const r = await fetch("/api/faucet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: burnerAddress() }) });
   const j = await r.json();
-  if (!r.ok && !String(j.error ?? "").includes("already has")) throw new Error(j.error ?? "faucet failed");
+  if (!r.ok && !String(j.error ?? "").includes("already has test USDC")) throw new Error(j.error ?? "faucet failed");
 }
 
 export type SignedQuote = { productId: Hex; notional: string; premium: string; validUntil: string; nonce: string; signature: Hex };

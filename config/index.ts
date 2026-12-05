@@ -11,7 +11,7 @@ export const CONFIG = {
   mirrorNode: e("HEDERA_MIRROR_URL", "https://testnet.mirrornode.hedera.com")!,
   sepoliaRpc: e("SEPOLIA_RPC_URL", "https://ethereum-sepolia-rpc.publicnode.com")!,
   vault: e("LATCH_VAULT", "") as `0x${string}` | "",
-  usd: e("MUSD", "") as `0x${string}` | "",
+  usd: e("USDC", "0x0000000000000000000000000000000000068cDa") as `0x${string}` | "",
   pyth: (e("PYTH_ADDRESS", "0xA2aa501b19aff244D90cc15a4Cf739D2725B5729")) as `0x${string}`,
   hermesUrl: e("HERMES_URL", "https://hermes.pyth.network")!,
   pythApiKey: e("PYTH_API_KEY", ""),
@@ -31,7 +31,8 @@ export const CONFIG = {
   humanApprovalAbove: Number(e("HUMAN_APPROVAL_ABOVE", "1000")),
   hedgeThreshold: Number(e("HEDGE_THRESHOLD", "25")),
   maxSlippage: Number(e("MAX_SLIPPAGE", "0.01")),
-  treasuryFloor: Number(e("TREASURY_FLOOR", "500")),
+  treasuryFloor: Number(e("TREASURY_FLOOR", "1")),
+  faucetUsdc: Number(e("FAUCET_USDC", "0.5")),
   quoteTtlSecs: 120,
   // SaucerSwap V1 on Hedera testnet (docs/VERIFIED.md §4)
   saucerRouter: "0x0000000000000000000000000000000000004b40" as `0x${string}`, // 0.0.19264

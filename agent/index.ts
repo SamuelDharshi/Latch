@@ -19,7 +19,7 @@ async function step(name: string, fn: () => Promise<unknown>) {
 async function main() {
   console.log(`[agent] Latch underwriter starting. vault=${CONFIG.vault} topic=${CONFIG.hcsTopic} account=${CONFIG.agentAccountId}`);
   const r = await riskSnapshot();
-  await logDecision({ kind: "ledger", inputs: { entry: "boot" }, decision: { ...r }, why: `agent online: free ${r.free.toFixed(2)} mUSD, load ${r.loadBps}bps` });
+  await logDecision({ kind: "ledger", inputs: { entry: "boot" }, decision: { ...r }, why: `agent online: free ${r.free.toFixed(2)} USDC, load ${r.loadBps}bps` });
   let i = 0;
   let lastSummaryDay = "";
   for (;;) {

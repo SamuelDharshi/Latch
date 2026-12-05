@@ -25,7 +25,7 @@ export default function How() {
         <ul className="list-disc pl-5">
           <li>List only if 0.5% ≤ premium ≤ 4% (Rule 1). Demo products are flagged and exempt.</li>
           <li>Load = 2500 + 5000·utilisation² bps, from 25% up to 75%. It never goes lower.</li>
-          <li>Locks above 1,000 mUSD wait for a human operator.</li>
+          <li>Locks above 1,000 USDC wait for a human operator.</li>
           <li>HBAR locks are delta-hedged on SaucerSwap when |Δ| &gt; 25 USD, with 1% max slippage.</li>
           <li>The agent refuses to settle on a print with confidence &gt; 0.5% or more than 120 s from expiry.</li>
         </ul>

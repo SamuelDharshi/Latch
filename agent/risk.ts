@@ -35,7 +35,7 @@ export async function requestApproval(productId: string, notional: number, buyer
   const requestId = randomUUID();
   await logDecision({
     kind: "approval-request", productId, inputs: { requestId, notional, buyer },
-    decision: { queued: true }, why: `notional ${notional} > ${CONFIG.humanApprovalAbove} mUSD: queued for operator approval`,
+    decision: { queued: true }, why: `notional ${notional} > ${CONFIG.humanApprovalAbove} USDC: queued for operator approval`,
   });
   return requestId;
 }

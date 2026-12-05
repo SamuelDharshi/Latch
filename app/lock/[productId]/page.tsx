@@ -27,7 +27,7 @@ export default function LockPage({ params }: { params: Promise<{ productId: stri
   const [err, setErr] = useState<string | null>(null);
   const [poll, setPoll] = useState(0);
 
-  useEffect(() => { if (p && !notional) setNotional(p.class === "fx" ? 500 : p.class === "fare" ? 300 : 50); }, [p, notional]);
+  useEffect(() => { if (p && !notional) setNotional(p.class === "fx" ? 20 : p.class === "fare" ? 10 : 20); }, [p, notional]);
 
   useEffect(() => {
     if (!p || !(notional > 0)) return;
@@ -101,7 +101,7 @@ export default function LockPage({ params }: { params: Promise<{ productId: stri
         </button>
         {q?.status === "ok" && <p className="text-center text-xs text-slate-500">{(q.quote.human.premiumPct * 100).toFixed(2)}% of the amount. This fee is the most you can lose. The quote is valid for 2 minutes.</p>}
         {err && <p className="rounded-lg bg-rose-50 p-2 text-sm text-rose-800">{err}</p>}
-        <p className="text-[11px] text-slate-400">No wallet needed: a play-money wallet in this browser funds itself from the testnet faucet.</p>
+        <p className="text-[11px] text-slate-400">No wallet needed: a testnet wallet in this browser is funded with a little testnet HBAR and USDC.</p>
       </div>
 
       {notional > 0 && spot > 0 && <PayoutDisclosure direction={p.direction} spot={spot} strikes={p.strikes} notional={notional} cap={p.cap} assetClass={p.class} quoteCcy={p.quoteCcy} />}

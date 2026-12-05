@@ -32,27 +32,27 @@ export const ASSETS: AssetConfig[] = [
   {
     id: "fare-del-dxb-eco", label: "Delhi → Dubai, economy", class: "fare", direction: "up",
     source: { kind: "attested", adapter: "fare-v1" },
-    sigma: 0.35, cap: 0.25, rungCount: 5, tenorsDays: [7, 14], minNotional: 50, maxNotional: 1000,
+    sigma: 0.35, cap: 0.25, rungCount: 5, tenorsDays: [7, 14], minNotional: 5, maxNotional: 1000,
     tier: "primary", route: { origin: "DEL", destination: "DXB", cabin: "economy" },
   },
   {
     // PRD's USD/NGN is not listed by Pyth → most volatile listed remittance corridor (VERIFIED.md §2e)
     id: "usdtry", label: "Lira your family receives", class: "fx", direction: "down",
     source: { kind: "pyth", feedId: FEEDS.USD_TRY },
-    sigma: 0.15, cap: 0.08, rungCount: 4, tenorsDays: [14, 30], minNotional: 50, maxNotional: 5000,
+    sigma: 0.15, cap: 0.08, rungCount: 4, tenorsDays: [14, 30], minNotional: 5, maxNotional: 5000,
     tier: "primary", quoteCcy: "TRY",
   },
   {
     id: "usdinr", label: "Rupees your family receives", class: "fx", direction: "down",
     source: { kind: "pyth", feedId: FEEDS.USD_INR },
-    sigma: 0.05, cap: 0.04, rungCount: 4, tenorsDays: [14, 30, 90], minNotional: 50, maxNotional: 50000,
+    sigma: 0.05, cap: 0.04, rungCount: 4, tenorsDays: [14, 30, 90], minNotional: 5, maxNotional: 50000,
     tier: "primary", quoteCcy: "INR",
   },
   {
     id: "hbar", label: "HBAR", class: "crypto", direction: "up",
     source: { kind: "pyth", feedId: FEEDS.HBAR_USD },
     sigma: 0.8, cap: 0.1, rungCount: 4, tenorsDays: [1], demoTenorSecs: 600, demoCap: 0.02,
-    minNotional: 10, maxNotional: 200,
+    minNotional: 5, maxNotional: 200,
     hedge: { venue: "saucerswap", pair: "WHBAR/USDC" }, tier: "harness",
   },
 ];

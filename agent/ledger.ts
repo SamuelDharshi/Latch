@@ -76,5 +76,5 @@ export async function computeStats() {
 
 export async function dailySummary() {
   const s = await computeStats();
-  return logDecision({ kind: "ledger", inputs: { entry: "summary" }, decision: { premiums: s.revenue.premiums, payouts: s.payouts, costs: s.costs.total, hedgePnl: s.hedgePnl, net: s.net, locks: s.locks.sold, outsideWallets: s.locks.outsideWallets }, why: `daily P&L: net ${s.net.toFixed(2)} mUSD over ${s.locks.sold} locks` });
+  return logDecision({ kind: "ledger", inputs: { entry: "summary" }, decision: { premiums: s.revenue.premiums, payouts: s.payouts, costs: s.costs.total, hedgePnl: s.hedgePnl, net: s.net, locks: s.locks.sold, outsideWallets: s.locks.outsideWallets }, why: `daily P&L: net ${s.net.toFixed(2)} USDC over ${s.locks.sold} locks` });
 }

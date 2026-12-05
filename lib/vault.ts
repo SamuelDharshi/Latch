@@ -1,4 +1,4 @@
-// viem bindings for LatchVault + MockUSD.
+// viem bindings for LatchVault + Circle testnet USDC (HTS token 0.0.429274).
 import { decodeEventLog, keccak256, parseAbi, toHex, type Hex } from "viem";
 import { CONFIG } from "@/config";
 import { hederaPublic } from "@/lib/chain";
@@ -23,6 +23,7 @@ export const vaultAbi = parseAbi([
   "function agent() view returns (address)",
   "function paused() view returns (bool)",
   "function setPaused(bool p)",
+  "function associateUsd()",
   "event ProductCreated(bytes32 indexed productId, bytes32 assetId, uint8 direction, uint64 expiryTs, uint16 capBps, bool demo)",
   "event LockBought(uint256 indexed positionId, bytes32 indexed productId, address indexed owner, uint256 notional, uint256 premium, uint256 reserved)",
   "event Settled(bytes32 indexed productId, uint256 price, uint256 publishTime, bytes32 evidenceHash)",
@@ -35,8 +36,6 @@ export const erc20Abi = parseAbi([
   "function approve(address spender, uint256 amount) returns (bool)",
   "function allowance(address owner, address spender) view returns (uint256)",
   "function transfer(address to, uint256 amount) returns (bool)",
-  "function mint(address to, uint256 amount)",
-  "function drip()",
   "function decimals() view returns (uint8)",
 ]);
 
@@ -45,7 +44,7 @@ export function vaultAddress(): Hex {
   return CONFIG.vault as Hex;
 }
 export function usdAddress(): Hex {
-  if (!CONFIG.usd) throw new Error("MUSD not set (deploy contracts first)");
+  if (!CONFIG.usd) throw new Error("USDC address not set");
   return CONFIG.usd as Hex;
 }
 

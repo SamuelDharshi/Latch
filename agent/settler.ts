@@ -87,7 +87,7 @@ export async function releaseClaims() {
       const tx = await wallet.writeContract({ address: vaultAddress(), abi: vaultAbi, functionName: "claim", args: [BigInt(pos.id)] });
       await waitTx(tx);
       const paid = calcPayout(p.direction, p.settlementPrice, p.strikes, (pos.notional * p.cap) / p.strikes.length);
-      await logDecision({ kind: "payout", productId: p.productId, tx, inputs: { positionId: pos.id, owner: pos.owner }, decision: { payout: Number(paid.toFixed(6)) }, why: `position #${pos.id}: paid ${paid.toFixed(2)} mUSD to owner, released ${(pos.reserved - paid).toFixed(2)} reserve` });
+      await logDecision({ kind: "payout", productId: p.productId, tx, inputs: { positionId: pos.id, owner: pos.owner }, decision: { payout: Number(paid.toFixed(6)) }, why: `position #${pos.id}: paid ${paid.toFixed(2)} USDC to owner, released ${(pos.reserved - paid).toFixed(2)} reserve` });
     } catch (e) { console.error("[settler] claim failed", pos.id, (e as Error).message.slice(0, 120)); }
   }
 }
