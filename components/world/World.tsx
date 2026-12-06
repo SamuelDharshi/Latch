@@ -9,13 +9,13 @@ import { Night } from "./night";
 import { Flag } from "./Flag";
 import { useFeed, fmtRate, shortName } from "../useFeed";
 import { MARKETS } from "./map";
-import { Clouds, Island, WalkMarker } from "./ground";
+import { Clouds, FogIsland, Island, WalkMarker } from "./ground";
 import { FlightPlane, flightPoint, type Trip } from "./Flight";
 import { Agent, DropLock, SmallLock } from "../island/IslandWorld";
 import { Lagos, Australia, Cannes, Chennai, Malaysia, Portugal, Singapore, Taiwan, Tokyo, Vietnam } from "./cities";
 
 export type WorldState = { path: V[]; pos: V; goal: PlaceId | null; trip: Trip | null; pan: V; turn: number };
-type Props = { paused: boolean; counts: Partial<Record<PlaceId, number>>; drop: { city: PlaceId; born: number } | null; onAgent: () => void; night: boolean; state: MutableRefObject<WorldState>; zoom: number; overview: boolean; onArrive: (p: PlaceId) => void; onGo: (p: PlaceId) => void; seen: Set<PlaceId> };
+type Props = { visible: Set<PlaceId> | null; paused: boolean; counts: Partial<Record<PlaceId, number>>; drop: { city: PlaceId; born: number } | null; onAgent: () => void; night: boolean; state: MutableRefObject<WorldState>; zoom: number; overview: boolean; onArrive: (p: PlaceId) => void; onGo: (p: PlaceId) => void; seen: Set<PlaceId> };
 
 function Courier({ state, onArrive, zoom, overview }: { state: MutableRefObject<WorldState>; onArrive: (p: PlaceId) => void; zoom: number; overview: boolean }) {
   const angle = useRef(0);
@@ -75,28 +75,30 @@ function PinRate({ id }: { id: PlaceId }) {
   return r ? <span className="mono block text-[10px] font-normal text-[#6b6155]">{shortName(r)} {fmtRate(r.price!)}</span> : null;
 }
 
-export default function World({ paused, counts, drop, onAgent, night, state, zoom, overview, onArrive, onGo, seen }: Props) {
+export default function World({ visible, paused, counts, drop, onAgent, night, state, zoom, overview, onArrive, onGo, seen }: Props) {
   const walk = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (state.current.trip || e.delta > 6) return; const to: V = [e.point.x, e.point.z], island = islandAt(to); if (island && island !== cityAt(state.current.pos)) { onGo(island); return; } state.current.goal = null; state.current.path = route(state.current.pos, to); };
   return (
     <Canvas frameloop={paused ? "demand" : "always"} orthographic shadows dpr={[1, 1.75]} camera={{ position: [60, 56, 60], zoom: 17, near: -200, far: 600 }}>
-      <color attach="background" args={[night ? "#16233f" : "#7fa5b0"]} />
+      <color attach="background" args={[night ? "#16233f" : visible ? "#dfe9ec" : "#7fa5b0"]} />
       <fog attach="fog" args={[night ? "#1b2a4a" : "#a9c2c9", 220, 420]} />
       <hemisphereLight args={night ? ["#8fa6e0", "#1a2238", 0.55] : ["#fdf3df", "#4b6b7a", 1]} />
       <directionalLight position={[36, 60, 20]} intensity={night ? 0.55 : 1.9} color={night ? "#a9bfff" : "#fff1d6"} castShadow shadow-mapSize={[4096, 4096]} shadow-camera-left={-110} shadow-camera-right={110} shadow-camera-top={110} shadow-camera-bottom={-110} shadow-camera-far={220} />
       <Night.Provider value={night}>
       <Water night={night} />
-      {IDS.map((id) => <group key={id}>
-        <Island c={PLACES[id].c} size={SIZE} ground={PLACES[id].ground} onWalk={walk} />
-        <group position={[PLACES[id].c[0], 0, PLACES[id].c[1]]}>{SCENES[id]}</group>
-      </group>)}
-      <Liberty p={[-17, 0, 17]} />
+      {IDS.map((id) => visible && !visible.has(id)
+        ? <FogIsland key={id} c={PLACES[id].c} size={SIZE} />
+        : <group key={id}>
+            <Island c={PLACES[id].c} size={SIZE} ground={PLACES[id].ground} onWalk={walk} />
+            <group position={[PLACES[id].c[0], 0, PLACES[id].c[1]]}>{SCENES[id]}</group>
+          </group>)}
+      {!visible && <Liberty p={[-17, 0, 17]} />}
       {/* the underwriter stands in New York */}
-      <group position={[PLACES.newyork.c[0] + 4.8, 0, PLACES.newyork.c[1] + 2.6]} scale={1.25}><Agent onClick={onAgent} /></group>
-      {IDS.flatMap((id) => Array.from({ length: Math.min(3, counts[id] ?? 0) }, (_, i) => <group key={`${id}${i}`} position={[PLACES[id].c[0] - 4 + i * 1.2, 0, PLACES[id].c[1] + 6.4]} scale={1.5}><SmallLock p={[0, 0, 0]} open={false} /></group>))}
+      {(!visible || visible.has("newyork")) && <group position={[PLACES.newyork.c[0] + 4.8, 0, PLACES.newyork.c[1] + 2.6]} scale={1.25}><Agent onClick={onAgent} /></group>}
+      {IDS.filter((id) => !visible || visible.has(id)).flatMap((id) => Array.from({ length: Math.min(3, counts[id] ?? 0) }, (_, i) => <group key={`${id}${i}`} position={[PLACES[id].c[0] - 4 + i * 1.2, 0, PLACES[id].c[1] + 6.4]} scale={1.5}><SmallLock p={[0, 0, 0]} open={false} /></group>))}
       {drop && <DropLock key={drop.born} at={PLACES[drop.city].c} born={drop.born} />}
       {/* drei drops the first Html it mounts in this scene, so an empty one goes first */}
       <Html position={[0, -60, 0]}><span /></Html>
-      {IDS.map((id) => (
+      {IDS.filter((id) => !visible || visible.has(id)).map((id) => (
         <Html key={id} position={[PLACES[id].c[0] + 3, 4.5, PLACES[id].c[1] + 4]} center zIndexRange={[20, 0]}>
           <button onClick={() => onGo(id)} className="flex w-max items-center gap-1.5 whitespace-nowrap rounded-xl border-b-4 border-[#d5c4a8] bg-[#f4ece0] px-3.5 py-2 text-sm font-bold text-[#2b2320] shadow-lg transition hover:-translate-y-1 hover:bg-white">
             <Flag id={id} /><span className="text-left">{PLACES[id].name}<PinRate id={id} /></span>{seen.has(id) && <span className="h-1.5 w-1.5 rounded-full bg-lock" />}

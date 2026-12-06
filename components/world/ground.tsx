@@ -71,3 +71,13 @@ export function Clouds() {
   useFrame((_, dt) => g.current?.children.forEach((c) => { c.position.x += dt * 0.9; if (c.position.x > 85) c.position.x = -85; }));
   return <group ref={g}>{Array.from({ length: 9 }, (_, i) => <group key={i} position={[(rnd(i) - 0.5) * 160, 34 + rnd(i + 3) * 8, (rnd(i + 7) - 0.5) * 100]} scale={0.55 + rnd(i + 11) * 0.5}>{([[0, 0, 0, 1.4], [1.5, -0.2, 0.3, 1], [-1.4, -0.3, -0.2, 0.9], [0.5, 0.4, -0.4, 0.9]] as const).map(([x, y, z, r], k) => <mesh key={k} position={[x, y, z]} scale={[1, 0.6, 1]}><icosahedronGeometry args={[r, 1]} /><meshStandardMaterial color="#fbf6ec" transparent opacity={0.45} flatShading depthWrite={false} /></mesh>)}</group>)}</group>;
 }
+
+/** A country that is hidden: just a white slab, nothing built on it. */
+export function FogIsland({ c, size }: { c: V; size: V }) {
+  const [w, d] = size;
+  // unlit material so the cover reads as pure white whatever the light
+  return <group position={[c[0], 0, c[1]]}>
+    <mesh position={[0, -0.95, 0]}><boxGeometry args={[w + 0.6, 1.7, d + 0.6]} /><meshBasicMaterial color="#eef0ee" /></mesh>
+    <mesh position={[0, -0.1, 0]}><boxGeometry args={[w, 0.26, d]} /><meshBasicMaterial color="#ffffff" /></mesh>
+  </group>;
+}
