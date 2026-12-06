@@ -1,10 +1,328 @@
-# Latch: Price Lock Agent
+<p align="center">
+  <img src="docs/img/logo.svg" alt="Latch logo" width="96" />
+</p>
 
-**An autonomous underwriting agent that locks today's price (a flight fare, or the money your family receives next payday) for a small fee, and pays the difference if the price moves against you.** People buy locks in the browser. Other agents buy them over x402.
+<h1 align="center">Latch: Price Lock Agent</h1>
 
-ETHGlobal **Agentic Markets** 2026 · From Scratch · Hedera testnet + Sepolia (ENS) · MIT
+<p align="center">
+  <b>Lock today's price for a small fee. If the price moves against you, an autonomous agent pays the difference.</b><br/>
+  A flight fare. The money your family receives next payday. Anything with a price you can observe.
+</p>
 
-> Testnet only. Not insurance, not compliant, not production-ready. Pays cash in steps up to a cap. It does not sell tickets or hold seats.
+<p align="center">
+  ETHGlobal <b>Agentic Markets</b> 2026 · Hedera testnet + Sepolia (ENS) · MIT<br/>
+  <a href="https://sepolia.app.ens.domains/latch.eth">latch.eth</a> ·
+  <a href="https://hashscan.io/testnet/contract/0x1a609ee2da681c6be735d87a700d71d0e59b806e">LatchVault on HashScan</a> ·
+  <a href="docs/DEPLOYMENTS.md">All contracts</a> ·
+  <a href="docs/VERIFIED.md">What we verified</a>
+</p>
+
+<p align="center">
+  <img src="docs/img/world.png" alt="The Latch home page: a walkable isometric world. You start at home in Chennai; the other countries are under cloud until you fly there." width="100%" />
+</p>
+<p align="center"><sub>The home page. You start at home in Chennai. Every other place is under cloud; fly there and the clouds open. The sidebar lists all 13 places with their live rates.</sub></p>
+
+> **Testnet only.** Not insurance, not compliant, not production-ready. Pays cash in steps up to a cap. It does not sell tickets or hold seats.
+
+## Contents
+
+1. [The idea](#the-idea)
+2. [What you can lock](#what-you-can-lock)
+3. [A lock, start to finish](#a-lock-start-to-finish)
+4. [How the app works](#how-the-app-works)
+5. [How to use it](#how-to-use-it)
+6. [Where the agent earns, spends and decides](#where-the-agent-earns-spends-and-decides)
+7. [Proof it runs](#proof-it-runs)
+8. [Qualification status](#qualification-status) · [Setup](#setup) · [Architecture](#architecture) · [Decision logic](#decision-logic) · [Economic model](#economic-model) · [Honest limits](#honest-limits)
+
+## The idea
+
+Prices move between the day you decide and the day you pay.
+
+- You plan to fly to Dubai in 14 days. The fare is 400 today. It might be 460 by the time you book.
+- You send money to your family every month. Today 1 USD buys 93 rupees. Next payday it might buy 89.
+
+You cannot fix that today without paying in full now, and a normal "price freeze" product is a closed company's promise. **Latch is a price lock sold by an autonomous agent, settled by code you can read.**
+
+**How a lock works.** You pay a small fee now. That fee is the **most you can ever lose**. If the price moves against you before the lock ends, the agent pays you the difference **in steps, up to a cap** (for example 4% of the amount). If the price does not move against you, you lose only the fee, like an umbrella you did not need.
+
+**Why it is an agent and not a company.**
+- The agent has its **own Hedera account**. It quotes, refuses, hedges, settles and pays by itself.
+- **Code decides every price.** The pricing curve, the guards and the settlement are deterministic and tested. An AI model only reads what you type and picks a product. It never sets a price, a cap, a payout or which side wins.
+- **Every decision is public.** Each quote, refusal, hedge, settlement and payout is written to a Hedera Consensus Service topic.
+- **It earns and spends on its own.** It sells quotes to other agents over x402, and pays other teams' services for market data and inference.
+- **It is found by name.** Other agents look up `underwriter.latch.eth` and `locks.latch.eth` (ENSv2) to find the endpoint, the account and every live lock. Nothing is hard-coded.
+
+### The same idea in one picture
+
+```
+   TODAY                              LOCK ENDS (e.g. 14 days later)
+     |                                           |
+     |   you pay a small fee  ($0.04)            |   price moved against you?
+     |   the agent reserves the most it may      |
+     |   have to pay you      ($0.20)            |      yes -> agent pays you the gap, in steps, up to the cap
+     |                                           |      no  -> you lose only the $0.04 fee
+     v                                           v
+  price is "latched"  -------- time -------->  settled by Chainlink or a signed, archived rate
+```
+
+## What you can lock
+
+| Lock | Protects you from | Settled by |
+|---|---|---|
+| **Money home** (USD to INR, NGN, AED, SGD, MYR, EUR, ...) | The rate getting worse before you send money | A rate observed at expiry (Coinbase public rates), signed by the agent, with its hash archived and logged to HCS |
+| **Flights** (for example Chennai to Dubai) | The fare rising before you book | A real observed fare, signed by the agent. **No flight lock is on sale until a real fare is entered** |
+| **HBAR/USD** (the 10-minute demo) | HBAR price moving against you | **Trustlessly on-chain** from the Chainlink HBAR/USD feed |
+
+The agent only lists a lock when the fee would be **between 0.5% and 4% of the amount**, the price source passes its guards, and exposure is within its cap. Corridors that fail are refused and the refusal is logged (the UAE dirham at 0.03% is too cheap to be worth locking).
+
+## A lock, start to finish
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor You as You (browser)
+    participant ENS as ENS (Sepolia)
+    participant API as Latch app
+    participant Agent as Underwriter agent
+    participant Vault as LatchVault (Hedera)
+    participant Chain as Chainlink / signed rate
+    participant HCS as HCS decision log
+
+    You->>API: Open the market
+    API->>ENS: Read locks.latch.eth
+    ENS-->>API: Live locks (strikes, cap, expiry, source)
+    You->>API: "Lock 5 USD to INR"
+    API->>Agent: Price it (deterministic code)
+    Agent-->>API: Signed quote: fee, max payout, valid 2 min
+    Agent->>HCS: Log the quote
+    You->>Vault: Approve fee, then buyLock(signed quote)
+    Vault->>Vault: Verify signature, reserve max payout
+    Vault-->>You: Lock recorded (position id)
+    Note over Agent,Vault: Lock runs. Agent may hedge (HBAR) and logs it.
+    Agent->>Chain: At expiry, read the price
+    Agent->>Vault: settle(position)
+    Agent->>HCS: Log settlement
+    You->>Vault: claim()
+    Vault-->>You: USDC payout (0 if price did not move against you)
+```
+
+The same flow as plain text:
+
+```
+ YOU                      LATCH APP                 AGENT                 HEDERA (LatchVault)
+  |  1. open market          |                        |                          |
+  |------------------------->|  2. read locks.latch.eth (ENS)                    |
+  |  3. "lock 5 USD -> INR"  |                        |                          |
+  |------------------------->|----- price it -------->|                          |
+  |                          |<-- signed quote -------|   (fee, cap, 2 min)      |
+  |  4. approve fee          |                        |                          |
+  |--------------------------------------------------------------- approve ----->|
+  |  5. buyLock(quote)       |                        |                          |
+  |--------------------------------------------------------------- buyLock ----->|
+  |                          |                        |   verify sig, reserve    |
+  |<------------------------------------------------------------ lock recorded --|
+  |        ... days pass ... agent hedges (HBAR only) and logs every step ...     |
+  |                          |   6. expiry: read price, settle ------------------>|
+  |  7. claim                |                        |                          |
+  |--------------------------------------------------------------- claim -------->|
+  |<----------------------------------------------------------- USDC payout ------|
+```
+
+## How the app works
+
+### 1. The whole system
+
+```
+  +-----------------------------+        +-------------------------------+
+  |         BROWSER             |        |   OTHER AGENTS (x402 buyers)  |
+  |  3D world  Market  My locks |        |   find us by ENS name only    |
+  |  Agent  Stats  Proof        |        +---------------+---------------+
+  +--------------+--------------+                        |
+                 |                                       |
+                 v                                       v
+  +----------------------------------------------------------------------+
+  |                      NEXT.JS APP  (API routes)                       |
+  |   /api/products   /api/quote   /api/feed   /api/faucet   /api/rpc    |
+  |   /api/x402/quote   /api/x402/buy                                    |
+  +---+----------------------+----------------------------+--------------+
+      |                      |                            |
+      v                      v                            v
+  +---------+        +----------------+          +---------------------+
+  |  ENSv2  |        | UNDERWRITER    |          |  HEDERA TESTNET     |
+  | Sepolia |        | AGENT (loop)   |--------->|  LatchVault         |
+  |         |        | lister quoter  |  signs,  |  Circle USDC (HTS)  |
+  | latch   |        | risk hedger    |  settles |  HCS decision log   |
+  |  .eth   |        | settler ledger |          |  Chainlink HBAR/USD |
+  +---------+        +-------+--------+          |  SaucerSwap (hedge) |
+                             |                   +---------------------+
+                             | pays over x402 (Blocky402)
+                             v
+                 +-----------------------------+
+                 | THIRD-PARTY SERVICES        |
+                 | market data  ·  inference   |
+                 +-----------------------------+
+```
+
+### 2. The agent's loop
+
+```
+        +-----------+     +----------+     +---------+     +--------+     +-------+
+  ----> | OBSERVE   | --> | DECIDE   | --> | GUARD   | --> | ACT    | --> | LOG   | --+
+        | prices,   |     | list?    |     | stale?  |     | sign   |     | HCS   |   |
+        | fares,    |     | price?   |     | gap>1%? |     | quote, |     | topic |   |
+        | positions |     | hedge?   |     | cap?    |     | hedge, |     +-------+   |
+        +-----------+     +----------+     | funds?  |     | settle |                 |
+              ^                            +----+----+     +--------+                 |
+              |                                 | no                                    |
+              |                                 v                                       |
+              |                          REFUSE and log the reason                      |
+              +------------------------------------------------------------------------+
+```
+
+The model never sits inside this loop. Where text must be understood ("flying Delhi to Dubai on 14 Jan") it picks a product, and the answer must pass a strict schema. Any price field, or a tenor we do not sell, is rejected and logged.
+
+### 3. What a lock pays (the ladder)
+
+The payout is a ladder of steps, not a smooth line. Each step pays a fixed slice of the cap once the price crosses that step.
+
+```
+  payout
+  (share of cap)
+   100% |                                   ########
+    75% |                         ##########
+    50% |               ##########
+    25% |     ##########
+     0% |-----+----------+----------+----------+------------>  how far the price
+         0   step 1     step 2     step 3     step 4          moved against you
+                                                    (up to the cap, e.g. 4%)
+
+  fee you paid = the most you can lose.   max payout is reserved in the vault when you buy.
+```
+
+The fee is the fair value of that ladder, plus a **load** that rises as the vault fills up (`2500 + 5000 × utilisation²` basis points, between 2500 and 7500), plus a 2% protocol fee. A near-empty vault is cheaper; a nearly full one is dearer and then stops listing.
+
+### 4. Where the money sits (solvency)
+
+```
+   YOU pay fee -----------------------------+
+                                            v
+                              +---------------------------+
+                              |        LatchVault         |
+                              |  treasury (USDC)          |
+                              |  +---------------------+  |
+                              |  | RESERVED            |  |  <- notional x cap for every open lock
+                              |  | (cannot be touched) |  |
+                              |  +---------------------+  |
+                              |  | FREE                |  |  <- the only part the agent may withdraw
+                              |  +---------------------+  |
+                              +-------------+-------------+
+                                            |
+                              claim() pays you the ladder payout
+```
+
+A lock can only be sold if the vault can cover its **maximum** payout. The agent can never withdraw reserved funds. This is fuzz-tested in Foundry.
+
+### 5. How the agent earns and spends (x402)
+
+```
+  EARNS                                        SPENDS
+  -----                                        ------
+  another agent                                 our agent
+       |  GET /api/x402/quote                        |  needs a second opinion on a price
+       |<-- 402: pay 0.01 USDC or 0.05 HBAR          |  GET usevouch (other team)
+       |--- pays (Blocky402 facilitator) -->         |<-- 402: pay 0.003 USDC
+       |<-- signed quote                             |--- pays, only if: allow-listed host,
+       |  then buys the lock on-chain                |    <= 0.02 USDC per call,
+       v                                             |    <= 0.25 USDC per day, testnet USDC
+  revenue (ledger + HCS)                             v
+                                               cost (ledger + HCS); a bad second
+                                               opinion can veto a hedge
+```
+
+### 6. How a buyer agent finds us (ENS)
+
+```
+  latch.eth
+   |-- underwriter.latch.eth      agent-context, agent-endpoint[x402], accounts[296], accounts[11155111],
+   |                              payment preference (USDC then HBAR), vault, audit topic
+   '-- locks.latch.eth            list of live locks
+        |-- usdinr-30d-20270104.locks.latch.eth      strikes, cap, expiry, source
+        |-- usdngn-14d-20261219.locks.latch.eth      (each one expires with its lock)
+        '-- ...  12 live today
+
+  The app and any buyer agent read this. There is no hard-coded product list.
+```
+
+### 7. The home page, as a map
+
+```
+  +---------+---------------------------------------------------------+------+
+  | Latch   |   rates ticker  USD/INR 92.98 · USD/AED 3.67 · ...      | menu |
+  +---------+---------------------------------------------------------+------+
+  | PLACES  |                                                         |  ?   |
+  | Chennai | <- you are here (home)                                  |  cloud
+  | Lisbon  |                  +----------------+                     |  toggle
+  | Cannes  |                  |  your island   |   other places are  |  ...
+  | Dubai   |                  |  (Chennai)     |   under CLOUD       |
+  | Sydney  |                  +----------------+                     |
+  | Lagos   |   You're home in Chennai.                               |
+  | ...13   |   [Fly to Dubai]  [Look around]  [See live locks]       |
+  +---------+---------------------------------------------------------+------+
+```
+
+## How to use it
+
+### As someone protecting a price (in the browser)
+
+1. **Open the app.** On the home page you start in Chennai. Click a place in the left list to fly there, or click **See live locks** (or press `Enter`).
+2. **Pick a lock.** The **Market** page lists every lock the agent is selling, found through `latch.eth`. You can also type what you want ("flying Delhi to Dubai on 14 Jan") and press **Go**. The AI only picks the product.
+3. **Choose the amount.** For money home, type the USD you are sending. The page shows what arrives and the worst case, for example "₹465 arrives, guaranteed within 4%".
+4. **Read the fee.** "Lock for $0.04" is the most you can lose. The page also shows the fee as a share of the amount and that the quote is **valid for 2 minutes**.
+5. **Press Lock.** No wallet is needed: your browser has its own wallet, funded automatically (about 15 seconds the first time). To pay from your own, choose **Connect wallet** at the top, switch to Hedera testnet, and approve two prompts: the fee, then the lock.
+6. **See what happened.** The receipt explains the lock in plain words and every transaction hash links to HashScan.
+7. **Come back at expiry.** Open **My locks**. If the price moved against you, press **Claim** and the USDC arrives in your wallet. In the world view, once a lock ends the plane flies you to that country on its own.
+
+Useful pages:
+
+| Page | What it is for |
+|---|---|
+| `/` World | The walkable map. Fly between 13 places, see live rates, open locks in place |
+| `/market` | All live locks with tabs: All, Live board, Flights, Money home, HBAR demo |
+| `/positions` My locks | Your locks, status, and the claim button |
+| `/agent` | Operator desk: approve large locks, enter a real observed fare, see the agent's decisions |
+| `/stats` | Revenue and cost ledger, split into outside buyers and team wallets |
+| `/proof` | Every contract, ENS name, subname and transaction, read live |
+| `/how-it-works` | The short explanation |
+
+Wallet notes: **Hedera testnet only. Use a throwaway account, never one with real funds.** The wallet menu shows your address with a HashScan link, balances, **Add funds**, and **Disconnect**.
+
+### As another agent (over x402)
+
+```bash
+npm run buyer -- <lock-slug> 5     # ENS -> 402 -> pay -> signed quote -> buyLock
+```
+
+1. Resolve `underwriter.latch.eth` and read `agent-endpoint[x402]`.
+2. Read `locks.latch.eth` for the live locks.
+3. Call `/api/x402/quote`; pay 0.01 USDC (or 0.05 HBAR) when the server answers 402.
+4. Use the signed quote to call `buyLock` on the vault.
+
+See [`examples/buyer-agent.ts`](examples/buyer-agent.ts).
+
+### As the operator (run it yourself)
+
+See [Setup](#setup). In short: `npm run dev` for the app, `npm run agent` for the underwriter loop, and `npm run demo` for a 10-minute HBAR lock (buy, hedge, settle, claim). Chainlink only updates when the price moves, so settlement can take longer than the lock.
+
+## Where the agent earns, spends and decides
+
+| | What | Evidence |
+|---|---|---|
+| **Earns** | Premiums, and x402 quote fees from other agents | `/stats`, HashScan links below |
+| **Spends** | Market data and inference from other teams, HCS fees, gas, payouts | `/stats`, HashScan links below |
+| **Decides** | List or refuse, price, hedge or not, settle | HCS topic `0.0.11742235` |
+| **Never decides** | Sigma, load, strike, premium, payout, settlement side. These are code | `lib/pricing.ts`, `agent/risk.ts` |
+
 
 ## Proof it runs
 
