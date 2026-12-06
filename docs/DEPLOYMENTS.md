@@ -67,6 +67,6 @@ The records still point at `localhost` until the app is deployed. Then run `npm 
 | Identity Registry (Hedera testnet) | `0x8004A818BFB912233c491871b3d84c89A494BD9e` |
 | Agent id | **525**, owned by the agent account `0x6D841F79E83E4274eF4B6db14E557E8aae244f5e` |
 | Register transaction | https://hashscan.io/testnet/transaction/0xc5701eacaa494b8cc80ad79945d5399a782c8f98ffd23ba482614ec4287b28d4 |
-| agentURI | https://latch-price-lock.vercel.app/.well-known/agent-registration.json |
+| agentURI | https://latch.luffyy.tech/.well-known/agent-registration.json |
 | ENSIP-25 record on `underwriter.latch.eth` | `agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][525] = 1` |
 | ENSIP-25 transaction (Sepolia) | https://sepolia.etherscan.io/tx/0xbdd1b77ac9353ba9f131df79a8c0b2da99f83c3133d09cafa0a0a9f63c285e9b |

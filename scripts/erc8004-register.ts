@@ -37,6 +37,17 @@ async function main() {
     mkdirSync("data", { recursive: true });
     writeFileSync(STATE, JSON.stringify({ agentId, registry: IDENTITY_REGISTRY, chain: 296, tx: hash, uri }, null, 2) + "\n");
   }
+  // the app moved: point the on-chain agentURI at the new address
+  if (agentId) {
+    const current = await hederaPublic.readContract({ address: IDENTITY_REGISTRY, abi: identityAbi, functionName: "tokenURI", args: [BigInt(agentId)] });
+    if (current !== uri) {
+      const h = await agentHederaWallet().writeContract({ address: IDENTITY_REGISTRY, abi: identityAbi, functionName: "setAgentURI", args: [BigInt(agentId), uri], gas: 1_000_000n });
+      const rr = await hederaPublic.waitForTransactionReceipt({ hash: h, timeout: 120_000 });
+      if (rr.status !== "success") throw new Error("setAgentURI reverted");
+      console.log("setAgentURI", h);
+      writeFileSync(STATE, JSON.stringify({ ...JSON.parse(readFileSync(STATE, "utf8")), uri, uriTx: h }, null, 2) + "\n");
+    }
+  }
   console.log("agentId", agentId, `https://hashscan.io/testnet/transaction/${regTx}`);
 
   // the file the agentURI serves (static, from /public)

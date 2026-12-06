@@ -2,11 +2,11 @@
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "Latch underwriter",
   "description": "Autonomous price-lock underwriter. Sells fare and currency locks for a small fee and pays the difference if the price moves against the buyer. Prices are deterministic code; every decision is logged to Hedera Consensus Service. Hedera and Sepolia testnet only.",
-  "image": "https://latch-price-lock.vercel.app/logo.svg",
+  "image": "https://latch.luffyy.tech/logo.svg",
   "services": [
     {
       "name": "web",
-      "endpoint": "https://latch-price-lock.vercel.app"
+      "endpoint": "https://latch.luffyy.tech"
     },
     {
       "name": "ENS",
@@ -15,7 +15,7 @@
     },
     {
       "name": "x402",
-      "endpoint": "https://latch-price-lock.vercel.app/api/x402/quote"
+      "endpoint": "https://latch.luffyy.tech/api/x402/quote"
     },
     {
       "name": "HCS",
