@@ -162,7 +162,7 @@ export function WorldHome() {
       {lockRoute && !flying && <div className={`${chip} pointer-events-none absolute left-1/2 top-16 z-20 max-w-sm -translate-x-1/2 px-4 py-2 text-center text-xs font-semibold md:left-[calc(50%+8rem)]`}>Your flight lock is live. The plane takes you when its days are over.</div>}
       <AnimatePresence>{result && <ReceiptCard receipt={result.receipt} preview={result.preview} onClose={() => setResult(null)} />}{travel && <ReceiptCard receipt={null} preview={null} travel={travel} onClose={() => setTravel(null)} />}</AnimatePresence>
       {!flying && !result && !travel && <Ticker />}
-      <AnimatePresence>{drawer && <LocksDrawer key={drawer} city={drawer} onClose={() => setDrawer(null)} onLocked={(r) => journey(r.assetId, r)} onPreview={(id) => journey(id, null)} />}</AnimatePresence>
+      <AnimatePresence>{drawer && <LocksDrawer key={drawer} city={drawer} onClose={() => setDrawer(null)} onLocked={(r) => { setDrawer(null); setResult({ receipt: r, preview: null }); setDrop({ city: here, born: performance.now() }); loadCounts(); }} onPreview={(id) => journey(id, null)} />}</AnimatePresence>
       <AnimatePresence mode="wait">
         {card && <motion.div key={card} initial={{ opacity: 0, y: 24, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12 }} className={`${chip} absolute left-4 right-4 z-30 p-6 max-md:bottom-24 md:left-auto md:right-24 md:top-1/3 md:w-[380px]`}>
           <button aria-label="Close" onClick={() => setCard(null)} className="absolute right-3 top-3 rounded-lg p-1 hover:bg-[#f0e8d8]"><X size={16} /></button>
