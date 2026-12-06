@@ -14,7 +14,10 @@ ETHGlobal **Agentic Markets** 2026 · From Scratch · Hedera testnet + Sepolia (
 | LatchVault | https://hashscan.io/testnet/contract/0x1a609ee2da681c6be735d87a700d71d0e59b806e |
 | Settlement token: Circle testnet USDC | https://hashscan.io/testnet/token/0.0.429274 |
 | Decision log (HCS) | https://hashscan.io/testnet/topic/0.0.11742235 |
-| Agent name (ENSv2, Sepolia) | https://sepolia.app.ens.domains/underwriter.latch.eth |
+| Project name (ENSv2, Sepolia) | https://sepolia.app.ens.domains/latch.eth |
+| Agent name | https://sepolia.app.ens.domains/underwriter.latch.eth |
+| Lock catalogue and one subname per live lock | https://sepolia.app.ens.domains/locks.latch.eth |
+| All contracts, names and setup transactions | [docs/DEPLOYMENTS.md](docs/DEPLOYMENTS.md), and the app's `/proof` page (read live) |
 | **Earns:** x402 quote fee, 0.01 USDC | https://hashscan.io/testnet/transaction/1796480660.997328104 |
 | ...and the lock that buyer then bought | https://hashscan.io/testnet/transaction/0x2fae2d1f99fe02ed058d9cf4f877b0c720aa4ccb1d5cf0e2a99b1cef7e5371f6 |
 | **Spends:** market data from another team, 0.003 USDC over x402 | https://hashscan.io/testnet/transaction/1796479732.664913837 |
@@ -56,7 +59,7 @@ Stated as it is today. Anything not done says so.
 ### ENS: Best Integration of AI Agents with ENSv2
 | Ask | Status | Where |
 |---|---|---|
-| Names registered and resolving on Sepolia | Done: `latch.eth`, `underwriter.`, `locks.`, one subname per live lock | `scripts/ens-setup.ts` |
+| Names registered and resolving on Sepolia | Done: [`latch.eth`](https://sepolia.app.ens.domains/latch.eth), `underwriter.latch.eth`, `locks.latch.eth`, and 12 live lock subnames such as `usdsgd-30d-20270104.locks.latch.eth` | `scripts/ens-setup.ts`, `/proof` |
 | Fleet as a subtree; expiring names | Each lock is a subname that expires with the lock | `lib/ens.ts` |
 | Enhanced Access Control | Agent key holds only registrar rights on `locks.latch.eth` and text rights on its catalogue resolver | `scripts/ens-setup.ts` |
 | What the agent does and how to reach it (ENSIP-26) | `agent-context`, `agent-endpoint[x402]` | |
