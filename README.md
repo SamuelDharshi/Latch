@@ -13,8 +13,8 @@
   ETHGlobal <b>Agentic Markets</b> 2026 · Hedera testnet + Sepolia (ENS) · MIT<br/>
   <a href="https://sepolia.app.ens.domains/latch.eth">latch.eth</a> ·
   <a href="https://hashscan.io/testnet/contract/0x1a609ee2da681c6be735d87a700d71d0e59b806e">LatchVault on HashScan</a> ·
-  <a href="docs/DEPLOYMENTS.md">All contracts</a> ·
-  <a href="docs/VERIFIED.md">What we verified</a>
+  <a href="#all-contracts-names-and-transactions">All contracts</a> ·
+  <a href="#what-we-verified">What we verified</a>
 </p>
 
 <p align="center">
@@ -629,7 +629,7 @@ The ledger and `/stats` read the same mirror node, so every number can be checke
 | Project name (ENSv2, Sepolia) | https://sepolia.app.ens.domains/latch.eth |
 | Agent name | https://sepolia.app.ens.domains/underwriter.latch.eth |
 | Lock catalogue and one subname per live lock | https://sepolia.app.ens.domains/locks.latch.eth |
-| All contracts, names and setup transactions | [docs/DEPLOYMENTS.md](docs/DEPLOYMENTS.md), and the app's `/proof` page (read live) |
+| All contracts, names and setup transactions | [below](#all-contracts-names-and-transactions), and the app's `/proof` page (read live) |
 | **Earns:** x402 quote fee, 0.01 USDC | https://hashscan.io/testnet/transaction/1796480660.997328104 |
 | ...and the lock that buyer then bought | https://hashscan.io/testnet/transaction/0x2fae2d1f99fe02ed058d9cf4f877b0c720aa4ccb1d5cf0e2a99b1cef7e5371f6 |
 | **Spends:** market data from another team, 0.003 USDC over x402 | https://hashscan.io/testnet/transaction/1796479732.664913837 |
@@ -780,9 +780,113 @@ Deterministic code decides everything involving money. A model only parses inten
 - **Third-party services** can rate-limit or disappear; the agent then declines the trade or falls back to a rules parser.
 - Payouts come in steps; the gap to the true loss is shown before buying.
 
-## What's verified
+## All contracts, names and transactions
 
-[`docs/VERIFIED.md`](docs/VERIFIED.md) records each address, feed and endpoint with how it was checked.
+Everything is on **Hedera testnet (296)** and **Sepolia**. Each link below was checked on 2026-12-06 and succeeded.
+
+### Hedera testnet
+
+| What | Address / ID | Link |
+|---|---|---|
+| LatchVault | `0x1a609ee2da681c6be735d87a700d71d0e59b806e` | https://hashscan.io/testnet/contract/0x1a609ee2da681c6be735d87a700d71d0e59b806e |
+| Settlement token (Circle testnet USDC, HTS) | `0.0.429274` | https://hashscan.io/testnet/token/0.0.429274 |
+| Agent account | `0.0.8150387` (EVM `0x6D841F79E83E4274eF4B6db14E557E8aae244f5e`) | https://hashscan.io/testnet/account/0.0.8150387 |
+| Decision log (HCS) | `0.0.11742235` | https://hashscan.io/testnet/topic/0.0.11742235 |
+| Chainlink HBAR/USD | `0x59bC155EB6c6C415fE43255aF66EcF0523c92B4a` | https://hashscan.io/testnet/contract/0x59bC155EB6c6C415fE43255aF66EcF0523c92B4a |
+| SaucerSwap V1 router | `0.0.19264` | https://hashscan.io/testnet/contract/0.0.19264 |
+
+| Transaction | Link |
+|---|---|
+| Deploy LatchVault | https://hashscan.io/testnet/transaction/0x1bc4e76dcaedae9525c1b9a703b9cb4e96a81197130228d45435990da4d42679 |
+| Vault associates USDC (HIP-719) | https://hashscan.io/testnet/transaction/0xf5a994dcc84277bba3cc62f34a3228d8fa31bee14ed373347ebb703d6246d33c |
+| Fund treasury with 5 USDC | https://hashscan.io/testnet/transaction/0x49a760ce49bb77cad4e58666a4753d4879f779bbf0b7f077b9775f0e3ec05c2a |
+| HBAR demo: buy | https://hashscan.io/testnet/transaction/0x5bb41b1df48958de8cb5c42ba12b53aacc9cb8f790e93723c72e98a20094d1e7 |
+| HBAR demo: SaucerSwap hedge | https://hashscan.io/testnet/transaction/0x001fb7bd094c902edf668e05c1ffb13ec8e2a6f8ca7532345aa8388d0bd44a9e |
+| HBAR demo: settle from Chainlink | https://hashscan.io/testnet/transaction/0x5d91ea1fc5661259415b3382d764456cd0495f3fc555691f9bee9ffb9a97a35d |
+| HBAR demo: claim | https://hashscan.io/testnet/transaction/0x3088ea4f806d6fd2f5deb4006e658bb2e452f2813053b759802e7b397b5effbd |
+| x402: lock bought after a paid quote | https://hashscan.io/testnet/transaction/0x2fae2d1f99fe02ed058d9cf4f877b0c720aa4ccb1d5cf0e2a99b1cef7e5371f6 |
+| x402: fee earned, 0.01 USDC | https://hashscan.io/testnet/transaction/1796480660.997328104 |
+| x402: market data bought, 0.003 USDC | https://hashscan.io/testnet/transaction/1796479732.664913837 |
+| x402: inference bought, 0.003 USDC | https://hashscan.io/testnet/transaction/1796480695.857313104 |
+
+### ENS on Sepolia (ENSv2)
+
+Project name: **https://sepolia.app.ens.domains/latch.eth**
+
+| Name | Purpose | Link |
+|---|---|---|
+| `latch.eth` | project root, owned by the team key | https://sepolia.app.ens.domains/latch.eth |
+| `underwriter.latch.eth` | the agent: ENSIP-26 records, ENSIP-31 payment preference, ENSIP-28 accounts | https://sepolia.app.ens.domains/underwriter.latch.eth |
+| `locks.latch.eth` | catalogue parent, delegated to the agent | https://sepolia.app.ens.domains/locks.latch.eth |
+| `<slug>.locks.latch.eth` | one expiring subname per live lock, for example `usdsgd-30d-20270104.locks.latch.eth` | https://sepolia.app.ens.domains/usdsgd-30d-20270104.locks.latch.eth |
+
+The full, current list of lock subnames is on the app's `/proof` page, read live from `locks.latch.eth`.
+
+| Contract | Address |
+|---|---|
+| Root registry for `latch.eth` | `0xD30C283C13cDe97b2540cD02D27981c6501190b6` |
+| Locks registry | `0x8F8303ffC01276EDD83F5F1Ee351A18256A6f004` |
+| Team resolver | `0xe9a6Ac64989a2613b1A044306E669ad42b4b6E8a` |
+| Catalogue resolver | `0x3d5eb7E5822bebAE6bbA583d017a3cA3a24382cf` |
+
+| Setup transaction | Link |
+|---|---|
+| Deploy team resolver | https://sepolia.etherscan.io/tx/0xb03eb5eb0cc047f35c7ff361784b94d00743f1648613676ac358b93aa8f245c7 |
+| Deploy catalogue resolver | https://sepolia.etherscan.io/tx/0x4f1973ac670ea92a8a12363ac7ad7f59e4d56e457fb3a23cc248016c23c78dbf |
+| Deploy locks registry | https://sepolia.etherscan.io/tx/0x4785faa18d4f57bf30b3d55c6032d3b44b8750be4d09326304e3a94b358ef732 |
+| Create `underwriter.latch.eth` | https://sepolia.etherscan.io/tx/0x4d252799f04123a7d7c7b17202b88a8711bf0df95e2ed4385820e70d9dd70076 |
+| Create `locks.latch.eth` | https://sepolia.etherscan.io/tx/0x89599a21b2bfea334792eea3a8017f942554dae59c21ef61b820b69e4003899b |
+| Agent gets registrar roles on the locks registry | https://sepolia.etherscan.io/tx/0x518d24dba9dc694451d39573d720b437aa9d7e8af7fa3d97e064f0a261786bc0 |
+| Agent gets set-text role on the catalogue resolver | https://sepolia.etherscan.io/tx/0x955ae0751cd71eefa728224884019ad845ca7d3205ced06ad3d2c81b034245ca |
+| ENSIP-26 / 28 / 31 records | https://sepolia.etherscan.io/tx/0x419a53e6ee3b01284d293689cd9245d5f860901d408bba7c0b160029ae8e9c2f |
+
+The ENS records point at the deployed app (`https://latch-price-lock.vercel.app`), set with `npm run ens:agent`.
+
+### ERC-8004 identity and ENSIP-25 (2026-12-06)
+
+| What | Value |
+|---|---|
+| Identity Registry (Hedera testnet) | `0x8004A818BFB912233c491871b3d84c89A494BD9e` |
+| Agent id | **525**, owned by the agent account `0x6D841F79E83E4274eF4B6db14E557E8aae244f5e` |
+| Register transaction | https://hashscan.io/testnet/transaction/0xc5701eacaa494b8cc80ad79945d5399a782c8f98ffd23ba482614ec4287b28d4 |
+| agentURI | https://latch-price-lock.vercel.app/.well-known/agent-registration.json |
+| ENSIP-25 record on `underwriter.latch.eth` | `agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][525] = 1` |
+| ENSIP-25 transaction (Sepolia) | https://sepolia.etherscan.io/tx/0xbdd1b77ac9353ba9f131df79a8c0b2da99f83c3133d09cafa0a0a9f63c285e9b |
+
+## What we verified
+
+Each address, feed and endpoint, and how it was checked before we built on it.
+
+Each item below was checked against a live endpoint or official doc during this session. "Live check" means a command was run and its output read.
+
+| # | Item | Finding | How checked | Decision |
+|---|---|---|---|---|
+| 1 | Hedera testnet RPC | `https://testnet.hashio.io/api`, `eth_chainId` → `0x128` = **296** | Live check (JSON-RPC) | Use it. Startup throws unless the URL contains `testnet` and the chain id is 296 |
+| 1b | Faucet | https://portal.hedera.com (testnet account + HBAR) | Docs | Human step: fund the agent |
+| 1c | Auto-account creation | Sending HBAR to a fresh EVM address creates a hollow account (HIP-583). Accounts created this way get unlimited auto-associations (HIP-904) | Docs; re-checked live by `/api/faucet` on first use | Burner wallets rely on it |
+| 1d | msg.value units | The relay takes `value` in weibars (18 dp); inside contracts `msg.value` is **tinybars (8 dp)**. Pyth `getUpdateFee` returns tinybars | Hedera Pyth docs ("HBAR decimal difference") | `lib/units.ts: tinybarToWeibar()` used when sending the Pyth fee |
+| 2 | Pyth on Hedera testnet | **`0xA2aa501b19aff244D90cc15a4Cf739D2725B5729`** (v1.4.3, ERC-1967 proxy → impl `0x35a58beee77a2ad547fcded7e8cb1c6e19746b13`; the impl contains `parsePriceFeedUpdates` and `updatePriceFeeds`; `getValidTimePeriod`=60). The dev-forum address `0x8a01…116D` is a user contract whose Hedera expiry was Dec 2025; every call reverts. **Do not use it** | Live check + pyth-crosschain `contract_manager/src/store/contracts/EvmPriceFeedContracts.json` (`hedera_testnet`) | `PYTH_ADDRESS` default. Settlement uses `parsePriceFeedUpdates(min=expiry, max=expiry+MAX_LAG)` |
+| 2b | **Hermes needs an API key** | `hermes.pyth.network/v2/updates/price/latest` → **401 unauthorized**. Since the 2026-08-26 Pyth Core upgrade every request needs `Authorization: Bearer <key>` (free trial at Pyth Terminal) | Live check + docs.pyth.network/price-feeds/core/api-instances-and-providers/hermes | `PYTH_API_KEY` in env (**human step**). `HERMES_URL` is configurable |
+| 2c | Feed HBAR/USD | `0x3728e591097635310e6341af53db8b7ee42da9b3a8d918f9463ce9cca886dfbd` | Live check (`/v2/price_feeds?query=HBAR`, still unauthenticated) | Use it |
+| 2d | Feed USD/INR | `0x0ac0f9a2886fc2dd708bc66cc2cea359052ce89d324f45d95fadbc6c4fcf1809` | Live check | Use it |
+| 2e | Feed USD/NGN | **Not listed by Pyth** | Live check (`query=NGN` returns nothing) | **Fallback per PRD §4.2: USD/TRY** `0x032a2eba1c2635bf973e95fb62b2c0705c1be2603b9572cc8d5edeaf8744e058` (Turkish lira: a high-inflation, freely floating remittance corridor). USD/ARS is also listed (`0x8902172d…`), but it moves on a crawling peg with official/parallel rate gaps, so it is excluded. The honesty paragraph is kept |
+| 3 | HCS | `@hashgraph/sdk` `TopicCreateTransaction` / `TopicMessageSubmitTransaction`. Mirror read: `https://testnet.mirrornode.hedera.com/api/v1/topics/{id}/messages` | SDK docs; mirror node answered live checks | `lib/hcs.ts`. The topic is created by `npm run hcs:create` |
+| 4 | SaucerSwap testnet | V1 RouterV3 **0.0.19264** (`0x…4b40`), V1 Factory 0.0.9959, WHBAR token **0.0.15058** (`0x…3ad2`) | docs.saucerswap.finance/developers/contracts.md, Hedera testnet section | Use V1 router |
+| 4b | Liquid WHBAR pool | Pair `0x87664e55d9606657f049139FF654390A72657667` = USDC (**0.0.5449**, 6 dp) / WHBAR. Reserves ≈ **322,788 USDC / 128,566 WHBAR** | Live check (`factory.getPair` + `getReserves` with cast) | Hedge venue: HBAR ⇄ USDC(0.0.5449) |
+| 5 | x402 / Blocky402 | `https://api.testnet.blocky402.com/supported` lists `{"scheme":"exact","network":"hedera:testnet","feePayer":"0.0.7162784"}`, x402Version 2, no API key | Live check | Use Blocky402 for verify/settle. The fallback (direct HBAR transfer + tx-id proof checked on the mirror node) is also implemented and selected by `X402_MODE` |
+| 6 | ENSv2 on Sepolia | **Live.** "Sepolia runs the ENSv2 contracts". ETHRegistrar `0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3`, ETHRegistry `0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4`, PermissionedResolverImpl `0x115eb53f0c60696633855f90b138178fb40b2b2c`, UniversalResolver proxy `0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe`. Full table in `docs/ens-sepolia-v2-raw.txt` | docs.ens.domains/ens-deployments, ensv2/overview, ensv2/tutorial-app-developers | Reads: viem `getEnsText` on Sepolia (no address config needed). Writes: ENSjs **5.4.0** (the only library with v2 write helpers, per the docs) |
+| 6b | ENSv2 features | Names are ERC-1155 tokens in per-name registries; subnames have their own UserRegistry and **expiry**. "Enhanced Access Control" is the role system that replaces ENSv1 fuses. Resolvers are per-account PermissionedResolver instances | ENSv2 overview | The team registers `latch.eth` in the ENS app (**human step**, if the name is free on Sepolia; else `ENS_ROOT` is configurable) and grants the agent's key roles on `locks.latch.eth` |
+| 6c | ENSIP-25/26/28/31 | Record keys implemented as documented in `lib/ens.ts` (`agent-*` text records, payment preferences, accounts) | ENS docs | No ERC-8004 registry was found on Hedera testnet, so ENSIP-25 is skipped and **not faked** |
+| 6d | Bloxchain | `official-deployed-addresses.json` (PracticalParticle/Bloxchain-Protocol@main) networks: sepolia, base-sepolia, optimism-sepolia, arbitrum-sepolia, arc-testnet, robinhood-testnet, mainnets… **No Hedera** | Live check (raw GitHub) | **ParticleCS skipped.** The third partner slot stays empty (PRD §0.2) |
+| 7 | Fare source | Amadeus Self-Service APIs were **decommissioned 2026-07-17**. No free public fare API was reachable | phocuswire / ignav migration guide | **§8.3 option 1, conditional:** `fare-v1` adapter for SerpApi Google Flights (paid per call, pinned query, cost recorded) when `SERPAPI_KEY` is set. **Otherwise §8.3 option 2:** operator manual attestation in `/agent` (fare + screenshot sha256, signed by the agent, archived, hash on HCS). Both use the same AttestedSource path |
+| 8 | LLM | Anthropic API, model `claude-haiku-5-5` (concierge). Inference cost is metered from token usage and logged as a cost | Model ID from the environment | `ANTHROPIC_API_KEY` (**human step**) |
+| 9 | PRD deviation: erf | A&S 7.1.26 gives fare premium 272.49980 vs the vector's 272.4997 (diff 1.02e-4 > 1e-4). A high-precision Φ gives 272.499746 | `tests/pricing.test.ts` | `lib/pricing.ts` uses series + continued-fraction erf (~1e-15). All §5.6 vectors pass |
+| 2f | Pyth key entitlement (2026-12-05) | The project's Pyth key returns 200 for BTC, ETH, SOL, XRP, BNB, USDC, USDT, EUR/USD, USD/JPY, USD/CNH, XAU, and **403 "Not entitled" for HBAR/USD, USD/INR, USD/TRY** | Live check on `/v2/updates/price/latest` (both Hermes hosts) | **Open: needs a plan/grant covering those three, or an underlying swap** |
+| 10 | Chainlink HBAR/USD on Hedera testnet (2026-12-05) | Proxy `0x59bC155EB6c6C415fE43255aF66EcF0523c92B4a`, description "HBAR / USD", 8 dp; recent round gaps 269s to 3060s; no INR/TRY/NGN feed in the directory | reference-data-directory.vercel.app/feeds-hedera-testnet.json + live reads | **Replaces Pyth for HBAR** (owner's decision) |
+| 11 | FX source | `api.coinbase.com/v2/exchange-rates?currency=USD` returns INR and NGN without a key | Live check | Attested (trusted operator) FX; **USD/NGN restored** per PRD |
+| 13 | ERC-8004 IdentityRegistry (2026-12-06) | `0x8004A818BFB912233c491871b3d84c89A494BD9e` has contract code on Hedera testnet (296) and on Sepolia (`eth_getCode`). A second address, `0x4c74ebd7…5923`, also has code on Hedera; the canonical shared testnet address is used | Live `eth_getCode` | `register(string)` succeeded: agent **525**, tokenURI and ownerOf read back |
+| 13b | ENSIP-25 key format | `agent-registration[<ERC-7930 registry hex>][<agentId>]`, any non-empty value = verified (docs.ens.domains/ensip/25). Key built by `lib/erc8004.ts`, read back through ENS as `1` | Spec + live read | Set with the ENS owner key |
+| 12 | Settlement token | Circle testnet USDC, HTS 0.0.429274 (EVM `0x…68cDa`), vault associated via HIP-719 | Mirror node + live tx | Replaces the self-deployed mock token |
 
 ## Measured numbers
 
