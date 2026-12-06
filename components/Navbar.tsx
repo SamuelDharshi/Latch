@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
 import { WalletButton } from "./WalletButton";
 
-const links = [["/market", "Market"], ["/positions", "My locks"], ["/agent", "Agent"], ["/stats", "Stats"], ["/how-it-works", "How"], ["/", "World"]] as const;
+const links = [["/market", "Market"], ["/positions", "My locks"], ["/agent", "Agent"], ["/stats", "Stats"], ["/proof", "Proof"], ["/how-it-works", "How"], ["/", "World"]] as const;
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
