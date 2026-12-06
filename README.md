@@ -700,6 +700,8 @@ npm run ens:setup               # ENSv2 registries, resolvers, roles
 npm run ens:agent               # ENSIP-26/28/31 records (set NEXT_PUBLIC_APP_URL first)
 npm run erc8004                 # ERC-8004 identity on Hedera + ENSIP-25 record (needs the deployed URL)
 npm run list-all                # list currency corridors that pass the rule
+npm run get-usdc -- 200         # swap agent HBAR for testnet USDC on SaucerSwap (or use faucet.circle.com)
+npm run fund-vault -- 6         # send USDC from the agent to the vault treasury
 npm run dev                     # app on :3000
 npm run agent                   # the underwriter loop
 npm run demo                    # 10-minute HBAR lock: buy, hedge, settle, claim
