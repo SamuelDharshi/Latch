@@ -28,7 +28,6 @@
     "ens:agent": "tsx scripts/ens-agent-records.ts"
   },
   "devDependencies": {
-    "@rolldown/binding-win32-x64-msvc": "^1.3.4",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
@@ -59,5 +58,8 @@
     "three": "^0.187.0",
     "viem": "^2.58.8",
     "zod": "^4.6.7"
+  },
+  "optionalDependencies": {
+    "@rolldown/binding-win32-x64-msvc": "^1.3.4"
   }
 }
