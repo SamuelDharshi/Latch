@@ -1,0 +1,5 @@
+Source: Google Flights, pasted by the operator on 2026-12-06 (Chennai to New York, round trip, depart Sat 19 Dec 2026, return Thu 7 Jan 2027, 1 adult, economy).
+Cheapest overall: "from ₹98,036".
+Cheapest option: Air India, 1 stop (BOM), MAA-JFK, 6:00 PM - 6:55 AM+1, 23 hr 25 min, ₹98,036 round trip (same price for 10:45 AM departure, 30 hr 40 min).
+Next: Etihad via AUH ₹107,190; Qatar Airways/JetBlue/American via DOH ₹111,798; Emirates via DXB ₹115,672.
+Observed price used for the lock: ₹98,036 round trip (cheapest MAA-JFK).

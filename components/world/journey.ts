@@ -5,6 +5,7 @@ import type { PlaceId } from "./map";
 const FX: Record<string, PlaceId> = { usdinr: "chennai", usdngn: "lagos", usdaed: "dubai", usdsgd: "singapore", usdmyr: "malaysia", usdjpy: "tokyo", usdcny: "china", usdeur: "cannes", usdtwd: "taiwan", usdvnd: "vietnam", usdaud: "australia" };
 
 export function journeyFor(assetId: string): { from: PlaceId; to: PlaceId } {
+  if (assetId.includes("-jfk-")) return { from: "chennai", to: "newyork" };
   if (assetId.startsWith("fare-")) return { from: "chennai", to: "dubai" };
   if (assetId === "hbar") return { from: "newyork", to: "tokyo" };
   return { from: "newyork", to: FX[assetId] ?? "singapore" };

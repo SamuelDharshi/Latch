@@ -33,6 +33,12 @@ export const ASSETS: AssetConfig[] = [
     tier: "primary", route: { origin: "MAA", destination: "DXB", cabin: "economy" },
   },
   {
+    id: "fare-maa-jfk-eco", label: "Chennai → New York, economy", class: "fare", direction: "up",
+    source: { kind: "attested", adapter: "fare-v1" },
+    sigma: 0.35, cap: 0.25, rungCount: 5, tenorsDays: [7, 14], minNotional: 5, maxNotional: 1000,
+    tier: "primary", route: { origin: "MAA", destination: "JFK", cabin: "economy" },
+  },
+  {
     id: "fare-del-dxb-eco", label: "Delhi → Dubai, economy", class: "fare", direction: "up",
     source: { kind: "attested", adapter: "fare-v1" },
     sigma: 0.35, cap: 0.25, rungCount: 5, tenorsDays: [7, 14], minNotional: 5, maxNotional: 1000,
