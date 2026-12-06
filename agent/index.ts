@@ -1,5 +1,6 @@
 // Underwriter agent main loop: observe → decide → guard → act → log.
 import "dotenv/config";
+import http from "node:http";
 import { assertTestnets, CONFIG } from "@/config";
 import { logDecision } from "@/lib/hcs";
 import { listerCycle } from "./lister";
@@ -17,6 +18,9 @@ const LIST_EVERY = Number(process.env.LIST_EVERY_CYCLES ?? "10");
 async function step(name: string, fn: () => Promise<unknown>) {
   try { await fn(); } catch (e) { console.error(`[agent] ${name} failed:`, (e as Error).message); }
 }
+
+// Hosts such as Render need an open port; answer health checks so an uptime pinger can keep the service awake.
+if (process.env.PORT) http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/plain" }); res.end("latch agent ok"); }).listen(Number(process.env.PORT));
 
 async function main() {
   console.log(`[agent] Latch underwriter starting. vault=${CONFIG.vault} topic=${CONFIG.hcsTopic} account=${CONFIG.agentAccountId}`);

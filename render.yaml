@@ -1,0 +1,40 @@
+# Render blueprint: runs the Latch underwriter agent as a free web service.
+# Secrets are NOT in this file: add them in the Render dashboard (Environment) with the same names as .env.example.
+services:
+  - type: web
+    name: latch-agent
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci --include=dev
+    startCommand: npm run agent
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: AGENT_PRIVATE_KEY
+        sync: false
+      - key: HEDERA_ACCOUNT_ID
+        sync: false
+      - key: LATCH_VAULT
+        sync: false
+      - key: USDC
+        sync: false
+      - key: HCS_TOPIC
+        sync: false
+      - key: HEDERA_RPC_URL
+        sync: false
+      - key: HEDERA_MIRROR_URL
+        sync: false
+      - key: HEDERA_CHAIN_ID
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: SERPAPI_KEY
+        sync: false
+      - key: SEPOLIA_RPC_URL
+        sync: false
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
