@@ -34,6 +34,18 @@
 
 > **Testnet only.** Not insurance, not compliant, not production-ready. Pays cash in steps up to a cap. It does not sell tickets or hold seats.
 
+
+| | |
+|---|---|
+| **Name** | ✈️ Latch |
+| **Description** | Lock a flight fare or exchange rate for a small fee; an AI agent pays USDC if the price moves. |
+| **GitHub** | https://github.com/SamuelDharshi/Latch |
+| **ETHGlobal showcase** | https://ethglobal.com/showcase/latch-c8kec |
+| **Live app** | https://latch.luffyy.tech |
+| **Agent (Render service)** | https://latch-agent.onrender.com (answers `latch agent ok`; the agent loop runs behind it) |
+| **Agent name (ENS, Sepolia)** | [`underwriter.latch.eth`](https://sepolia.app.ens.domains/underwriter.latch.eth) |
+| **Sponsor feedback** | [FEEDBACK.md](FEEDBACK.md) |
+
 ## Contents
 
 1. [Use case](#use-case)
@@ -640,48 +652,52 @@ The ledger and `/stats` read the same mirror node, so every number can be checke
 | Claim: expected 0.100000 USDC, received 0.100000 | https://hashscan.io/testnet/transaction/0x3088ea4f806d6fd2f5deb4006e658bb2e452f2813053b759802e7b397b5effbd |
 | ENSIP-28 / ENSIP-31 records | https://sepolia.etherscan.io/tx/0x419a53e6ee3b01284d293689cd9245d5f860901d408bba7c0b160029ae8e9c2f |
 
-The x402 buyer above is **our own test account**. It proves the path works; it is **not** outside revenue.
+The x402 buyer above is **our own test account**. It proves the path works. Lock purchases by wallets outside our team list are counted separately on `/stats`.
 
 ## Qualification status
 
-Stated as it is today. Anything not done says so.
+Checked against the live system on 2026-12-06. This project was **built from scratch for this event** (Building from Scratch track), so the Continuity-only *Built on Hedera* prize does not apply.
 
 ### Hedera: Most Profitable Agent
 | Requirement | Status | Where |
 |---|---|---|
-| Agent with its own Hedera account that earns and spends | Done | `0.0.8150387`; `lib/x402.ts` (sells), `lib/x402-pay.ts` (buys) |
-| Pays for at least one of its own inputs | Done: data and inference, both to third parties | `agent/inputs.ts` |
-| Receives at least one payment from a counterparty **other than the builder** | **Not yet.** Needs the public deployment and an outside buyer | `/stats` separates outside from team |
-| Revenue and cost ledger on HashScan | Done; also on HCS | `/stats`, `agent/ledger.ts` |
-| README with setup, architecture, economic model | This file | |
-| Video of 5 minutes or less showing earning and spending | **Not yet** | `docs/DEMO-SHOTLIST.md` |
+| Agent with its own Hedera account that earns and spends | Done | Account `0.0.8150387`; earns in `lib/x402.ts` and premiums in the vault, spends in `lib/x402-pay.ts` |
+| Receives at least one payment for work done | Done: lock premiums, plus a 0.01 USDC x402 quote fee | [x402 fee tx](https://hashscan.io/testnet/transaction/1796480660.997328104), `/stats` |
+| Pays for at least one of its own inputs | Done: market data and AI inference, paid to other teams over x402 | [data tx](https://hashscan.io/testnet/transaction/1796479732.664913837), [inference tx](https://hashscan.io/testnet/transaction/1796480695.857313104), `agent/inputs.ts` |
+| Revenue and cost ledger, viewable on HashScan | Done: ledger entries on HCS topic `0.0.11742235`, each with a transaction | [HCS topic](https://hashscan.io/testnet/topic/0.0.11742235), `agent/ledger.ts`, `/stats` |
+| Revenue from counterparties other than the builder | Partly. `/stats` counts wallets that are not in `data/team-wallets.json`: **6 outside wallets, 0.339 USDC of premiums** (friends using the built-in wallet, which our faucet funds). The x402 buyer so far is our own account | `/stats`, `agent/ledger.ts` |
+| Public GitHub repo, README with setup, architecture, economic model | Done | [Setup](#setup), [Architecture](#architecture), [Economic model](#economic-model) |
+| Demo video, 5 minutes or less, showing earning and spending | Done: 3 min 50 s | ETHGlobal submission |
+| *Extra:* ledger on HCS · ERC-8004 identity · discoverable by other agents | Done: HCS ledger · agent **#525** · ENS records plus the x402 endpoint | [`lib/erc8004.ts`](lib/erc8004.ts) |
+| *Extra:* HCS-14 identity · mainnet · earnings from other teams' agents | **Not done** | |
 
 ### Hedera: Smartest DeFi Agent
 | Requirement | Status | Where |
 |---|---|---|
-| Agent decides on and executes a DeFi action on testnet | Done: SaucerSwap delta hedge | `agent/hedger.ts` |
-| README covers decision logic | Below | |
-| Live data | Chainlink on-chain, Coinbase rates, paid third-party feed | `lib/sources/` |
-| Guardrails | Exposure cap, load curve, human approval, slippage limit, paid-data veto, x402 spend limits | `agent/risk.ts`, `lib/x402-pay.ts` |
-| Decision audit trail on HCS | Done | topic `0.0.11742235` |
-| Pays for its own data via x402 | Done | link above |
-| ERC-8004 identity | Done: agent **#525** in the ERC-8004 Identity Registry on Hedera testnet, registration file served at `/.well-known/agent-registration.json` | [`lib/erc8004.ts`](lib/erc8004.ts), `scripts/erc8004-register.ts`, [register tx](https://hashscan.io/testnet/transaction/0xc5701eacaa494b8cc80ad79945d5399a782c8f98ffd23ba482614ec4287b28d4) |
-| Video | **Not yet** | |
+| AI agent that decides on and executes a DeFi action on Hedera testnet | Done: lists locks, signs quotes, settles from Chainlink, and hedges on SaucerSwap | [hedge tx](https://hashscan.io/testnet/transaction/0x001fb7bd094c902edf668e05c1ffb13ec8e2a6f8ca7532345aa8388d0bd44a9e), [settle tx](https://hashscan.io/testnet/transaction/0x5d91ea1fc5661259415b3382d764456cd0495f3fc555691f9bee9ffb9a97a35d), `agent/hedger.ts`, `agent/settler.ts` |
+| Public GitHub repo, README with setup, architecture, how it decides | Done | [Setup](#setup), [Architecture](#architecture), [Decision logic](#decision-logic) |
+| Demo video, 5 minutes or less, showing a decision and the action | Done: 3 min 50 s | ETHGlobal submission |
+| *Extra:* reacts to live data | Chainlink HBAR/USD on-chain, Coinbase and ECB rates, Google Flights fares | `lib/sources/` |
+| *Extra:* guardrails | Exposure cap, utilisation-based load, human approval above a limit, slippage limit, paid-data veto, x402 spend limits | `agent/risk.ts`, `lib/x402-pay.ts` |
+| *Extra:* decision audit trail on HCS | Done, with the signed rate payload for settled currency locks | [HCS topic](https://hashscan.io/testnet/topic/0.0.11742235), `lib/hcs.ts` |
+| *Extra:* pays for its own data via x402 · ERC-8004 identity | Done · agent **#525** | [register tx](https://hashscan.io/testnet/transaction/0xc5701eacaa494b8cc80ad79945d5399a782c8f98ffd23ba482614ec4287b28d4) |
+| *Extra:* multiple agents coordinating | Not done | |
 
 ### ENS: Best Integration of AI Agents with ENSv2
 | Ask | Status | Where |
 |---|---|---|
-| Names registered and resolving on Sepolia | Done: [`latch.eth`](https://sepolia.app.ens.domains/latch.eth), `underwriter.latch.eth`, `locks.latch.eth`, and 12 live lock subnames such as `usdsgd-30d-20270104.locks.latch.eth` | `scripts/ens-setup.ts`, `/proof` |
-| Fleet as a subtree; expiring names | Each lock is a subname that expires with the lock | `lib/ens.ts` |
-| Enhanced Access Control | Agent key holds only registrar rights on `locks.latch.eth` and text rights on its catalogue resolver | `scripts/ens-setup.ts` |
-| What the agent does and how to reach it (ENSIP-26) | `agent-context`, `agent-endpoint[x402]` | |
+| Names registered on Sepolia and resolving | Done: [`latch.eth`](https://sepolia.app.ens.domains/latch.eth), [`underwriter.latch.eth`](https://sepolia.app.ens.domains/underwriter.latch.eth), [`locks.latch.eth`](https://sepolia.app.ens.domains/locks.latch.eth) and one subname per live lock | `scripts/ens-setup.ts`, `/proof` |
+| ENS improves identity and discovery, not cosmetic | The app finds locks by resolving `locks.latch.eth`; other agents find the quote endpoint in `agent-endpoint[x402]` | `lib/products.ts`, `lib/ens.ts` |
+| Fleet as a subtree; names that expire | Each lock is an expiring subname that carries its strikes and status | `lib/ens.ts` |
+| Enhanced Access Control | The agent key holds only registrar rights on `locks.latch.eth` and text rights on its catalogue resolver | `scripts/ens-setup.ts` |
+| Agent description and reachability (ENSIP-26) | `agent-context`, `agent-endpoint[x402]` | `lib/ensip-records.ts` |
 | Accounts it operates, with signed consent (ENSIP-28) | `accounts[296]`, `accounts[11155111]` with EIP-712 proofs | `scripts/ens-agent-records.ts` |
 | Preferred payment assets and chains (ENSIP-31) | USDC then HBAR on Hedera testnet, ERC-7930 encoded | `lib/ensip-records.ts` |
-| No hard-coded values: app discovers locks through ENS | `/api/products` resolves `locks.latch.eth`; on-chain events are the fallback | `lib/products.ts` |
-| ENSIP-25 agent registry link | Done: `underwriter.latch.eth` carries `agent-registration[<registry>][525]`, and the registry entry names the ENS name (both directions) | [set tx](https://sepolia.etherscan.io/tx/0xbdd1b77ac9353ba9f131df79a8c0b2da99f83c3133d09cafa0a0a9f63c285e9b), `lib/erc8004.ts` |
-| **Working live demo link** | **Not yet.** Records point at localhost until deployment; then `npm run ens:agent` | |
+| Link to an on-chain agent registry (ENSIP-25) | `underwriter.latch.eth` carries `agent-registration[<registry>][525]`; the registry entry names the ENS name back | [set tx](https://sepolia.etherscan.io/tx/0xbdd1b77ac9353ba9f131df79a8c0b2da99f83c3133d09cafa0a0a9f63c285e9b), `lib/erc8004.ts` |
+| No hard-coded values; working live demo link | Done: https://latch.luffyy.tech reads everything from chain and ENS (verified 2026-12-06: the ENS endpoint record points to the live site and the x402 endpoint answers 402 to an unpaid request) | |
+| *Bonus:* Mainnet names | Not done (Sepolia) | |
 
-Not entered: Uniswap, Tachi, and ParticleCS (Bloxchain has no Hedera deployment).
+**Not entered:** Uniswap Foundation, Tachi and ParticleCS. Latch swaps on SaucerSwap, not the Uniswap stack, and Tachi and Bloxchain need their own deployments.
 
 ## Setup
 
@@ -763,7 +779,7 @@ Deterministic code decides everything involving money. A model only parses inten
 - **Costs:** market data and inference (0.003 USDC per call), HCS fees and gas in HBAR, payouts, hedge results.
 - **Solvency:** each lock reserves its maximum payout; the agent can withdraw only unreserved funds. Fuzz-tested.
 - **Adapting:** utilisation raises the load; a low treasury forces maximum load and stops new listings.
-- **Books today (testnet, all team-funded):** premiums about 0.21 USDC, one x402 fee, payouts 0.10 USDC, paid inputs about 0.009 USDC. **Outside revenue: zero.** These show mechanics, not economics.
+- **Books today (live on `/stats`):** 17 locks sold, premiums about 0.88 USDC (0.34 USDC from 6 wallets outside our team list), payouts 0.20 USDC, paid inputs about 0.06 USDC, one x402 quote fee. Buyer wallets are funded by our faucet, so these numbers show mechanics, not independent demand.
 - HBAR for gas was provided by the Hedera faucet. The agent does not yet earn enough to fund its own gas.
 
 ## FAQ
