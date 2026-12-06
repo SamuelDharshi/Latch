@@ -28,10 +28,10 @@ export function WalletButton({ className = "" }: { className?: string }) {
     catch (e) { setMsg((e as Error).message.split("\n")[0].slice(0, 120)); setBusy(false); }
   }
   async function funds() {
-    setBusy(true); setMsg("Sending test funds…");
+    setBusy(true); setMsg("Adding funds…");
     const r = await fetch("/api/faucet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: addr }) });
     const j = await r.json().catch(() => ({}));
-    setMsg(r.ok ? (j.already ? "This wallet already has test funds." : "Funded.") : String(j.error ?? "The faucet failed."));
+    setMsg(r.ok ? (j.already ? "This wallet already has funds." : "Funded.") : String(j.error ?? "The faucet failed."));
     setBusy(false); refresh();
   }
   if (!addr) return null;
@@ -50,7 +50,7 @@ export function WalletButton({ className = "" }: { className?: string }) {
           {!own && (hasBrowserWallet()
             ? <button disabled={busy} onClick={connect} className="btn-primary w-full py-2 text-sm">Connect MetaMask</button>
             : <a className="btn-primary w-full py-2 text-sm" target="_blank" rel="noreferrer" href="https://metamask.io/download/">Install MetaMask</a>)}
-          <button disabled={busy} onClick={funds} className="btn-ghost w-full py-2 text-sm"><Coins size={15} />Get test funds</button>
+          <button disabled={busy} onClick={funds} className="btn-ghost w-full py-2 text-sm"><Coins size={15} />Add funds</button>
           {own && <button onClick={() => { disconnectWallet(); window.location.reload(); }} className="inline-flex w-full items-center justify-center gap-1.5 text-xs font-semibold"><LogOut size={13} />Disconnect</button>}
           {msg && <p role="status" className="rounded-lg bg-white/70 p-2 text-xs">{msg}</p>}
           <p className="text-[11px] opacity-75">Hedera testnet only. Use a testnet account, never one holding real funds.</p>

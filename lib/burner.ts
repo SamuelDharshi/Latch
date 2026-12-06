@@ -67,15 +67,18 @@ const transport = () => http(`${window.location.origin}/api/rpc`, { timeout: 60_
 export const browserPublic = () => createPublicClient({ chain: hederaTestnet, transport: transport() });
 
 /** A signer for the active wallet. */
+const isUnauthorized = (e: unknown) => { const x = e as { code?: number; message?: string }; return x?.code === 4100 || /not been authorized/i.test(x?.message ?? ""); };
+
 export async function browserWallet() {
   const a = connectedAddress();
   if (!a) return createWalletClient({ account: privateKeyToAccount(burnerKey()), chain: hederaTestnet, transport: transport() });
   const p = injected();
   if (!p) throw new Error("Your browser wallet is not available. Disconnect it, or reload.");
   const accounts = (await p.request({ method: "eth_requestAccounts" })) as string[];
-  if (!accounts.some((x) => x.toLowerCase() === a.toLowerCase())) throw new Error("Switch your wallet back to the connected account, or reconnect.");
-  await useHederaTestnet(p);
-  return createWalletClient({ account: a, chain: hederaTestnet, transport: custom(p) });
+  const granted = accounts.find((x) => x.toLowerCase() === a.toLowerCase());
+  if (!granted) { disconnectWallet(); throw new Error("Your wallet switched accounts. Choose Connect wallet again."); }
+  try { await useHederaTestnet(p); } catch (e) { if (isUnauthorized(e)) { disconnectWallet(); throw new Error("Your wallet has not allowed this site. Choose Connect wallet again."); } throw e; }
+  return createWalletClient({ account: granted as Hex, chain: hederaTestnet, transport: custom(p) });
 }
 
 export async function balances(usd: Hex) {
@@ -106,7 +109,7 @@ export async function ensureFunded(usd: Hex, premiumUnits: bigint, onStatus: (s:
   const read = () => balances(usd).catch(() => ({ hbar: 0, usdc: 0 }));
   if (enough(await read())) return;
   await associateIfNeeded(usd, onStatus);
-  onStatus("Sending test funds (about 15 seconds)…");
+  onStatus("Setting up your wallet (about 15 seconds)…");
   const r = await fetch("/api/faucet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: burnerAddress() }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error ?? "The faucet did not respond. Try again.");
@@ -116,7 +119,7 @@ export async function ensureFunded(usd: Hex, premiumUnits: bigint, onStatus: (s:
     if (enough(last)) return;
     await new Promise((s) => setTimeout(s, 1500));
   }
-  throw new Error(`Your wallet has ${last.usdc.toFixed(2)} USDC and ${last.hbar.toFixed(1)} HBAR; the fee is ${(Number(premiumUnits) / 1e6).toFixed(2)} USDC. Lower the amount or add test funds.`);
+  throw new Error(`Your wallet has ${last.usdc.toFixed(2)} USDC and ${last.hbar.toFixed(1)} HBAR; the fee is ${(Number(premiumUnits) / 1e6).toFixed(2)} USDC. Lower the amount or add funds.`);
 }
 
 /**
