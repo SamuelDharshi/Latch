@@ -53,7 +53,7 @@ export const ASSETS: AssetConfig[] = [
   {
     id: "usdinr", label: "Rupees your family receives", class: "fx", direction: "down",
     source: { kind: "attested", adapter: "fx-coinbase" },
-    sigma: 0.05, cap: 0.04, rungCount: 4, tenorsDays: [14, 30, 90], minNotional: 5, maxNotional: 50000,
+    sigma: 0.065, cap: 0.04, rungCount: 4, tenorsDays: [14, 30, 90], minNotional: 5, maxNotional: 50000,
     tier: "primary", quoteCcy: "INR",
   },
   // one corridor per city on the map; sigma is a configured assumption (README), the rule still gates listing

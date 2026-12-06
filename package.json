@@ -23,6 +23,7 @@
     "list-all": "tsx scripts/list-all.ts",
     "contracts:install": "cd contracts && forge install --no-git foundry-rs/forge-std OpenZeppelin/openzeppelin-contracts@v5.1.0",
     "fund-faucet": "tsx scripts/fund-faucet.ts",
+    "calibrate-sigma": "tsx scripts/calibrate-sigma.ts",
     "fund-vault": "tsx scripts/fund-vault.ts",
     "buy-inputs": "tsx scripts/buy-inputs.ts",
     "x402-selftest": "tsx scripts/x402-selftest.ts",
