@@ -22,3 +22,6 @@ contracts/lib/
 PRD.md
 
 .vercel
+
+# demo video is uploaded to the form, not committed
+docs/submission/*.mp4
