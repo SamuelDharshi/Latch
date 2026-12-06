@@ -22,6 +22,16 @@
 </p>
 <p align="center"><sub>The home page. You start at home in Chennai. Every other place is under cloud; fly there and the clouds open. The sidebar lists all 13 places with their live rates.</sub></p>
 
+<p align="center">
+  <img src="docs/img/logos/hedera.svg" height="44" alt="Hedera"/>&nbsp;&nbsp;
+  <img src="docs/img/logos/ens.svg" height="44" alt="ENS"/>&nbsp;&nbsp;
+  <img src="docs/img/logos/usdc.svg" height="44" alt="Circle USDC"/>&nbsp;&nbsp;
+  <img src="docs/img/logos/chainlink.svg" height="44" alt="Chainlink"/>&nbsp;&nbsp;
+  <img src="docs/img/logos/saucerswap.jpg" height="44" alt="SaucerSwap"/>&nbsp;&nbsp;
+  <img src="docs/img/logos/ethereum.svg" height="44" alt="Sepolia"/><br/>
+  <sub>Built on Hedera, ENSv2, Circle USDC, Chainlink, SaucerSwap, x402 (Blocky402) and Sepolia</sub>
+</p>
+
 > **Testnet only.** Not insurance, not compliant, not production-ready. Pays cash in steps up to a cap. It does not sell tickets or hold seats.
 
 ## Contents
@@ -32,8 +42,9 @@
 4. [How the app works](#how-the-app-works)
 5. [How to use it](#how-to-use-it)
 6. [Where the agent earns, spends and decides](#where-the-agent-earns-spends-and-decides)
-7. [Proof it runs](#proof-it-runs)
-8. [Qualification status](#qualification-status) · [Setup](#setup) · [Architecture](#architecture) · [Decision logic](#decision-logic) · [Economic model](#economic-model) · [Honest limits](#honest-limits)
+7. [How we use each resource (with code)](#how-we-use-each-resource)
+8. [Proof it runs](#proof-it-runs)
+9. [Qualification status](#qualification-status) · [Setup](#setup) · [Architecture](#architecture) · [Decision logic](#decision-logic) · [Economic model](#economic-model) · [Honest limits](#honest-limits)
 
 ## The idea
 
@@ -322,6 +333,273 @@ See [Setup](#setup). In short: `npm run dev` for the app, `npm run agent` for th
 | **Spends** | Market data and inference from other teams, HCS fees, gas, payouts | `/stats`, HashScan links below |
 | **Decides** | List or refuse, price, hedge or not, settle | HCS topic `0.0.11742235` |
 | **Never decides** | Sigma, load, strike, premium, payout, settlement side. These are code | `lib/pricing.ts`, `agent/risk.ts` |
+
+
+## How we use each resource
+
+Every snippet below is taken from this repository, not written for the README. The file is named above each one.
+
+<table>
+<tr>
+<td align="center" width="140"><img src="docs/img/logos/hedera.svg" height="56" alt="Hedera"/><br/><b>Hedera</b><br/><sub>EVM, HTS, HCS, mirror node</sub></td>
+<td align="center" width="140"><img src="docs/img/logos/ens.svg" height="56" alt="ENS"/><br/><b>ENSv2</b><br/><sub>names, records, roles</sub></td>
+<td align="center" width="140"><img src="docs/img/logos/usdc.svg" height="56" alt="Circle USDC"/><br/><b>Circle USDC</b><br/><sub>the settlement money</sub></td>
+<td align="center" width="140"><img src="docs/img/logos/chainlink.svg" height="56" alt="Chainlink"/><br/><b>Chainlink</b><br/><sub>HBAR/USD settlement</sub></td>
+<td align="center" width="140"><img src="docs/img/logos/saucerswap.jpg" height="56" alt="SaucerSwap"/><br/><b>SaucerSwap</b><br/><sub>the delta hedge</sub></td>
+<td align="center" width="140"><img src="docs/img/logos/ethereum.svg" height="56" alt="Sepolia"/><br/><b>Sepolia</b><br/><sub>where ENSv2 lives</sub></td>
+</tr>
+</table>
+
+Also used: **x402** with the **Blocky402** facilitator (payments between agents), **Coinbase** public exchange rates (currency locks), and the **Hedera mirror node** (reads and confirmation).
+
+### Hedera EVM: the vault that holds the rules
+
+<img src="docs/img/logos/hedera.svg" height="28" alt="Hedera"/>
+
+`LatchVault` is a Solidity contract on Hedera testnet (chain 296). It does four things and nothing else: it checks the agent's signed quote, reserves the worst case, settles, and pays.
+
+**1. A quote is only valid if the agent signed it** (EIP-712). The buyer cannot change the price, and the agent cannot be forced to sell below its own quote. `contracts/src/LatchVault.sol`:
+
+```solidity
+function buyLock(
+    bytes32 productId, uint256 notional, uint256 premium,
+    uint256 validUntil, uint256 nonce, bytes calldata agentSig
+) external notPaused returns (uint256 positionId) {
+    Product storage p = _products[productId];
+    if (!p.exists || p.status != OPEN || block.timestamp >= p.expiryTs) revert BadProduct();
+    if (block.timestamp > validUntil || nonceUsed[nonce] || notional == 0) revert BadQuote();
+    address signer = ECDSA.recover(quoteDigest(productId, notional, premium, validUntil, nonce), agentSig);
+    if (signer != agent) revert BadQuote();
+    nonceUsed[nonce] = true;
+
+    usd.safeTransferFrom(msg.sender, address(this), premium);   // the fee comes in
+
+    uint256 reserve = maxPayout(productId, notional);            // the worst case goes aside
+    if (usd.balanceOf(address(this)) - reservedCollateral < reserve) revert Insolvent();
+    reservedCollateral += reserve;
+    ...
+}
+```
+
+If the vault could not pay the worst case, the lock does not sell. That one `Insolvent` check is the whole solvency story, and a fuzz test in `contracts/test/LatchVault.t.sol` hammers it.
+
+**2. Units.** Hedera's relay speaks 18-decimal HBAR while contracts see 8-decimal tinybars, so every conversion is in one tested file (`lib/units.ts`) and USDC is always 6 decimals.
+
+**3. Reads and writes from the app** go through viem on the Hedera relay (`https://testnet.hashio.io/api`). The browser reaches it through our own `/api/rpc` proxy, which is allow-listed and retries, because the public relay drops requests under load.
+
+### Hedera Token Service and Circle USDC: real money, not a mock
+
+<img src="docs/img/logos/usdc.svg" height="28" alt="Circle USDC"/> <img src="docs/img/logos/hedera.svg" height="28" alt="Hedera"/>
+
+Locks are bought and paid in **Circle's testnet USDC** (HTS token `0.0.429274`, EVM address `0x…068cDa`, 6 decimals). There is no stand-in token in anything that runs. Foundry tests use a mock only because they run on a local chain.
+
+HTS tokens must be **associated** with an account before it can hold them (HIP-719). The vault does this for itself:
+
+```solidity
+/// @notice The vault must be associated with the HTS settlement token before it can hold it.
+function associateUsd() external onlyAdmin {
+    uint256 code = IHRC719(address(usd)).associate();
+    if (code != 22 && code != 194) revert AssociationFailed(); // SUCCESS | already associated
+}
+```
+
+A new browser wallet is a *hollow account* that Hedera creates when it first receives HBAR. The faucet route sends HBAR first, then USDC, and the app associates a connected wallet once (`lib/burner.ts`, `app/api/faucet/route.ts`). New buyers go from nothing to a confirmed lock in about 33 seconds.
+
+### Hedera Consensus Service: the public decision log
+
+<img src="docs/img/logos/hedera.svg" height="28" alt="Hedera"/>
+
+Every quote, refusal, listing, hedge, settlement, payout, cost and fee is one message on HCS topic [`0.0.11742235`](https://hashscan.io/testnet/topic/0.0.11742235). Anyone can replay the agent's reasoning. `lib/hcs.ts`:
+
+```ts
+export async function logDecision(partial) {
+  const d: Decision = { v: 1, ts: Math.floor(Date.now() / 1000), ...partial };
+  const { TopicMessageSubmitTransaction } = await import("@hashgraph/sdk");
+  const c = await hcsClient();
+  const resp = await new TopicMessageSubmitTransaction()
+    .setTopicId(CONFIG.hcsTopic).setMessage(fit(d)).execute(c);
+  const rc = await resp.getReceipt(c);
+  seq = Number(rc.topicSequenceNumber);   // the message number you can look up on HashScan
+}
+```
+
+Logging never throws: a logging failure must not stop the agent from refusing a bad trade. A message such as `#51` in the README is the model's rejected proposal (a 7-day tenor we do not sell).
+
+### Chainlink: settlement nobody can bend
+
+<img src="docs/img/logos/chainlink.svg" height="28" alt="Chainlink"/>
+
+HBAR locks settle from the **Chainlink HBAR/USD aggregator** on Hedera testnet (`0x59bC155EB6c6C415fE43255aF66EcF0523c92B4a`). Anyone can call the settle function, but the contract only accepts **the first round published at or after expiry**, so nobody can pick a favourable price from a later round:
+
+```solidity
+function settleChainlink(bytes32 productId, uint80 roundId) external {
+    ...
+    (, int256 answer,, uint256 updatedAt,) = feed.getRoundData(roundId);
+    (,,, uint256 prevUpdatedAt,) = feed.getRoundData(roundId - 1);
+    if (answer <= 0 || updatedAt < p.expiryTs || updatedAt - p.expiryTs > CHAINLINK_MAX_LAG) revert BadObservation();
+    if (prevUpdatedAt == 0 || prevUpdatedAt >= p.expiryTs) revert BadObservation(); // previous round is BEFORE expiry
+    ...
+}
+```
+
+The agent finds that round off-chain (`lib/sources/chainlink.ts`) by walking back until the previous round is earlier than expiry. The feed updates only when the price moves, so settlement can arrive up to about an hour after expiry. That is why the 10-minute demo took 27 minutes, and we say so.
+
+### Coinbase rates: currency locks, signed and archived
+
+Currency locks have no on-chain feed on Hedera testnet, so they use Coinbase's public exchange rates. That makes these locks **trusted-operator** locks, which we label as such. The agent fetches the rate at expiry, signs the observation (EIP-712 over product, price, time and an evidence hash), archives the raw response, and logs its hash to HCS:
+
+```ts
+// lib/sources/attested.ts
+if (a.source.kind === "attested" && a.source.adapter === "fx-coinbase") {
+  const query = { provider: "coinbase", base: "USD", quote: a.quoteCcy! };
+  ...                       // fetch, hash the raw response, archive it, sign, log to HCS
+}
+```
+
+```solidity
+// the vault verifies the agent's signature over the full observation
+function settleAttested(bytes32 productId, uint256 price, uint256 publishTime,
+                        bytes32 evidenceHash, bytes calldata agentSig) external { ... }
+```
+
+### SaucerSwap: the delta hedge
+
+<img src="docs/img/logos/saucerswap.jpg" height="28" alt="SaucerSwap"/>
+
+For HBAR locks the agent is short a price move, so it hedges by swapping on **SaucerSwap V1**. Slippage is capped at 1%, and an independent price bought over x402 can veto the trade. `agent/hedger.ts`:
+
+```ts
+const amounts = await hederaPublic.readContract({
+  address: CONFIG.saucerRouter, abi: routerAbi, functionName: "getAmountsOut",
+  args: [tinybars, [CONFIG.whbar, CONFIG.hedgeStable]],
+});
+const minOut = (quotedOut * BigInt(Math.round((1 - CONFIG.maxSlippage) * 10_000))) / 10_000n; // quote x (1 - 1% slippage)
+tx = await w.writeContract({
+  address: CONFIG.saucerRouter, abi: routerAbi, functionName: "swapExactETHForTokens",
+  args: [minOut, [CONFIG.whbar, CONFIG.hedgeStable], me, deadline],
+  value: tinybarToWeibar(tinybars), gas: 1_500_000n,
+});
+```
+
+The testnet pool price does not track the market, so hedge results here are illustrative. We say so under Honest limits.
+
+### x402 and Blocky402: how the agent earns and spends
+
+x402 is an HTTP payment standard: a server answers `402 Payment Required`, the client pays and retries. The Blocky402 facilitator verifies and settles the payment on Hedera. We use the official `@x402/core`, `@x402/fetch` and `@x402/hedera` packages.
+
+**Earning.** `/api/x402/quote` sells a signed quote for 0.01 USDC or 0.05 HBAR (`lib/x402.ts`):
+
+```ts
+const s = new x402ResourceServer(new HTTPFacilitatorClient({ url: CONFIG.x402Facilitator }));
+s.register("hedera:testnet", new ExactHederaScheme({}));
+
+// unpaid request -> 402 with the price list, paid request -> verify, serve, settle
+if (!sig) {
+  const pr = await s.createPaymentRequiredResponse(accepts, resource);
+  return Response.json(pr, { status: 402, headers: { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) } });
+}
+```
+
+**Spending.** The agent pays other teams for market data and inference, with hard limits that no model can change. `lib/x402-pay.ts`:
+
+```ts
+export const MAX_PER_CALL = BigInt(process.env.X402_MAX_PER_CALL_ATOMIC ?? "20000"); // 0.02 USDC
+export const DAILY_BUDGET_USD = Number(process.env.X402_DAILY_BUDGET_USD ?? "0.25");
+export const ALLOWED_HOSTS = ["api.rhizo.reza.dev", "usevouch.fly.dev"];
+
+// only testnet, only Circle USDC, only under the per-call cap
+export function allowed(o) {
+  return o.network === "hedera:testnet" && o.asset === USDC_ID && BigInt(o.amount) <= MAX_PER_CALL;
+}
+```
+
+Those services also advertise mainnet. It is never selectable. The agent's second opinion on a price can **veto its own hedge**, which is how paid data changes a decision.
+
+### ENSv2 on Sepolia: the agent is found by name
+
+<img src="docs/img/logos/ens.svg" height="28" alt="ENS"/> <img src="docs/img/logos/ethereum.svg" height="28" alt="Sepolia"/>
+
+[`latch.eth`](https://sepolia.app.ens.domains/latch.eth) is the project root. Under it, `underwriter.latch.eth` is the agent and `locks.latch.eth` is the catalogue. **Each live lock is its own subname that expires when the lock does**, using ENSv2 expiring subnames and Enhanced Access Control. `lib/ens.ts`:
+
+```ts
+// the agent publishes a lock: a subname that expires with the lock, then its records
+const h1 = await createSubname(wallet, {
+  registryAddress: registry, label: slug, owner: wallet.account.address,
+  subregistryAddress: zeroAddress, resolverAddress: resolver, roleBitmap: 0n, expires: BigInt(expiryTs),
+});
+const h2 = await setRecords(wallet, { name, resolverAddress: resolver,
+  texts: Object.entries(records).map(([key, value]) => ({ key, value })) });
+```
+
+**The app has no product list.** It resolves the catalogue from ENS every time:
+
+```ts
+export async function readCatalogue() {
+  const live = (await text(LOCKS(), "latch.live")).split(",");          // CSV of live slugs
+  return Promise.all(live.map(async (slug) => {
+    const name = `${slug}.${LOCKS()}`;                                  // e.g. usdinr-30d-20270104.locks.latch.eth
+    const vals = await Promise.all(PRODUCT_KEYS.map((k) => text(name, k)));
+    return { name, slug, records: Object.fromEntries(PRODUCT_KEYS.map((k, i) => [k, vals[i]])) };
+  }));
+}
+```
+
+**What a buyer agent reads from `underwriter.latch.eth`:**
+
+| Record | Meaning |
+|---|---|
+| `agent-context` | What the agent does, in one paragraph (ENSIP-26) |
+| `agent-endpoint[x402]` | The URL that answers 402 and sells quotes (ENSIP-26) |
+| `accounts[296]`, `accounts[11155111]` | Accounts it operates, each with an EIP-712 consent proof (ENSIP-28) |
+| payment preference | USDC first, then HBAR, ERC-7930 encoded (ENSIP-31) |
+| `hedera.account`, `hedera.vault`, `hedera.hcsTopic` | Where to pay, where to buy, where to audit |
+
+The ENSIP-28 proof says "the name's owner agrees this account is ours". `lib/ensip-records.ts` builds it:
+
+```ts
+export function consent(name: string, accountChainId: number, account: Address, expiresAt: bigint) {
+  return {
+    domain: { name: "ENS Name Owned Accounts", version: "1", chainId: SEPOLIA_CHAIN },
+    types: { Consent: [{ name: "node", type: "bytes32" }, { name: "accountChainId", type: "uint256" },
+                       { name: "account", type: "address" }, { name: "expiresAt", type: "uint256" }] },
+    primaryType: "Consent" as const,
+    message: { node: namehash(name), accountChainId: BigInt(accountChainId), account, expiresAt },
+  };
+}
+```
+
+Access is least-privilege: the agent key holds only registrar rights on `locks.latch.eth` and text rights on its resolver. The owner key stays off the server.
+
+### Deterministic pricing: where the numbers come from
+
+The price of a lock is a ladder of digital options with strikes at the midpoint of each step. This is plain TypeScript with test vectors, not a model. `lib/pricing.ts`:
+
+```ts
+export function strikes(direction: Direction, S: number, cap: number, n: number): number[] {
+  const step = cap / n;
+  return Array.from({ length: n }, (_, i) =>
+    direction === "up" ? S * (1 + step * (i + 0.5)) : S * (1 - step * (i + 0.5)));
+}
+```
+
+```
+fair value  = sum over rungs of  rungNotional x digital(S, K, sigma, T)
+load (bps)  = 2500 + 5000 x utilisation^2        (clamped to 2500..7500)
+premium     = fair x (1 + load) x 1.02            (2% protocol fee)
+list it only if premium is 0.5% to 4% of the notional
+```
+
+### The Hedera mirror node: reads and proof of confirmation
+
+A buyer who has paid must never be told the lock failed because a poll timed out. After sending, the app asks both the relay and the mirror node (`lib/burner.ts`):
+
+```ts
+const viaMirror = await fetch(`${MIRROR}/api/v1/contracts/results/${hash}`)
+  .then((r) => r.ok ? r.json() : null)
+  .then((j) => j?.result ? j.result === "SUCCESS" : null);
+```
+
+The ledger and `/stats` read the same mirror node, so every number can be checked on HashScan.
 
 
 ## Proof it runs
