@@ -26,7 +26,6 @@ export function MarketCard({ p, i }: { p: P; i: number }) {
             <div><dt className="text-slate-400">window</dt><dd>{timeLeft(p.expiryTs)}</dd></div>
             <div><dt className="text-slate-400">source</dt><dd>{p.source === "chainlink" ? "Chainlink" : p.source === "pyth" ? "Pyth" : "Signed"}</dd></div>
           </dl>
-          {p.demo && <span className="mt-2 inline-block rounded bg-amber-100 px-1.5 text-[11px] text-amber-800">demo</span>}
           {p.ensName && <div className="mono mt-2 truncate text-[11px] text-slate-400">{p.ensName}</div>}
         </div>
       </Link>

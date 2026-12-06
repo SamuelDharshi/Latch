@@ -14,7 +14,7 @@ export default function LockPage({ params }: { params: Promise<{ productId: stri
   if (!p) return <div className="page"><div className="card">This lock is no longer live. <Link className="underline" href="/market">Open market</Link></div></div>;
   return (
     <div className="page space-y-3">
-      <h1 className="text-2xl">{p.label}{p.demo && <span className="ml-2 rounded bg-amber-100 px-2 text-sm text-amber-900">DEMO</span>}</h1>
+      <h1 className="text-2xl">{p.label}</h1>
       <LockFlow p={p} data={data} initial={Number(sp.get("notional")) || undefined} />
     </div>
   );

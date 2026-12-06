@@ -7,7 +7,7 @@ import { useCatalogue } from "@/components/useProducts";
 import { useFeed } from "@/components/useFeed";
 import { FeedRowCard } from "@/components/FeedRowCard";
 
-const tabs = [["all", "All"], ["live", "Live board"], ["fare", "Flights"], ["fx", "Money home"], ["crypto", "HBAR demo"]] as const;
+const tabs = [["all", "All"], ["live", "Live board"], ["fare", "Flights"], ["fx", "Money home"], ["crypto", "HBAR"]] as const;
 
 export default function Market() {
   const { data, error } = useCatalogue();

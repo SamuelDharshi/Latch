@@ -82,7 +82,7 @@ export async function listProduct(req: ListRequest): Promise<{ ok: boolean; reas
     inputs: { asset: a.id, spot: obs.price, sigma: a.sigma, T: Number(T.toFixed(6)), cap, n: a.rungCount, proposedBy: req.proposedBy ?? "lister", query: obs.query },
     decision: { slug, expiryTs, premiumPct: Number((L.premiumPct * 100).toFixed(3)), demo, strikes: L.rungs.map((r) => Number(r.strike.toPrecision(8))) },
     evidence: obs.evidence,
-    why: `${a.label}${demo ? " [DEMO]" : ""}: ${(L.premiumPct * 100).toFixed(2)}% ${demo ? "(demo-flagged, exempt from 0.5–4% band)" : "is inside the 0.5–4% band"}`,
+    why: `${a.label}: ${(L.premiumPct * 100).toFixed(2)}% ${demo ? "(10-minute lock, exempt from 0.5–4% band)" : "is inside the 0.5–4% band"}`,
   });
 
   // ENS: expiring subname + records, then refresh the live list

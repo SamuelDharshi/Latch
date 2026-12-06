@@ -25,7 +25,7 @@ export default function How() {
         <h2 className="font-semibold">LLM proposes, math disposes</h2>
         <p>The concierge (an LLM) turns &ldquo;flying Delhi to Dubai on 14 Jan&rdquo; into a product, an amount and a window. It cannot set volatility, load, strikes, premium, payout or settlement side: its output is schema-checked, and any proposal carrying a price field is rejected and logged. Deterministic rules decide everything else:</p>
         <ul className="list-disc pl-5">
-          <li>List only if 0.5% ≤ premium ≤ 4% (Rule 1). Demo products are flagged and exempt.</li>
+          <li>List only if 0.5% ≤ premium ≤ 4% (Rule 1). The 10-minute HBAR lock is exempt.</li>
           <li>Load = 2500 + 5000·utilisation² bps, from 25% up to 75%. It never goes lower.</li>
           <li>Locks above 1,000 USDC wait for a human operator.</li>
           <li>HBAR locks are delta-hedged on SaucerSwap when |Δ| &gt; 25 USD, with 1% max slippage.</li>

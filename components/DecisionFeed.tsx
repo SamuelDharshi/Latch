@@ -32,7 +32,7 @@ export function DecisionFeed({ initial, topic }: { initial: D[]; topic?: string 
               <span className="text-xs text-slate-500">{new Date(d.ts * 1000).toLocaleString()}</span>
               {d.seq != null && <span className="text-[11px] text-slate-400">#{d.seq}</span>}
             </div>
-            <div className="mt-1">{d.why}</div>
+            <div className="mt-1">{d.why.replace(" [DEMO]", "").replace("demo-flagged, exempt", "10-minute lock, exempt")}</div>
             <div className="mt-1 flex flex-wrap gap-3 text-xs">
               {d.tx && <TxLink hash={d.tx} />}
               {d.evidence && <span className="mono text-slate-400">{d.evidence.slice(0, 22)}…</span>}

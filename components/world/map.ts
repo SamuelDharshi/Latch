@@ -21,7 +21,7 @@ export const PLACES: Record<PlaceId, Place> = {
   vietnam: { c: [-5, 130], ground: "#a9bd8c", name: "Vietnam", ...rate("Vietnam", "dong") },
   taiwan: { c: [40, 84], ground: "#bfc3b4", name: "Taipei", ...rate("Taiwan", "Taiwan dollar") },
   china: { c: [84, 40], ground: "#cfc3ad", name: "Shanghai", title: "The books", text: "Premiums in, costs and payouts out, each with a transaction.", cta: "Open books", href: "/stats" },
-  tokyo: { c: [130, -5], ground: "#c9c2c0", name: "Tokyo", title: "10-minute demo", text: "An HBAR lock that settles from the Chainlink feed.", cta: "Open market", href: "/market" },
+  tokyo: { c: [130, -5], ground: "#c9c2c0", name: "Tokyo", title: "10-minute lock", text: "An HBAR lock that settles from the Chainlink feed.", cta: "Open market", href: "/market" },
 };
 
 const CODES: Record<PlaceId, string> = { newyork: "us", dubai: "ae", chennai: "in", singapore: "sg", malaysia: "my", tokyo: "jp", china: "cn", cannes: "fr", portugal: "pt", taiwan: "tw", vietnam: "vn", australia: "au", lagos: "ng" };
