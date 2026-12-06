@@ -8,7 +8,7 @@ import { timeLeft, type Catalogue, type P } from "./useProducts";
 import { PayoutDisclosure } from "./PayoutDisclosure";
 import { QuoteBreakdown } from "./QuoteBreakdown";
 import { SourceBadge } from "./SourceBadge";
-import { buyWithBurner, burnerAddress, connectedAddress, type SignedQuote } from "@/lib/burner";
+import { buyWithBurner, burnerAddress, connectedAddress, disconnectWallet, type SignedQuote } from "@/lib/burner";
 import { yearsFromSecs } from "@/lib/pricing";
 
 type QuoteResp =
@@ -56,7 +56,10 @@ export function LockFlow({ p, data, initial, onLocked }: { p: P; data: Catalogue
       const h = await buyWithBurner(data.vault, data.usd, q.quote, setStatus);
       setTx(h); setStatus(null); onLocked?.({ tx: h, fee: q.quote.human.premium, maxPayout: q.quote.human.maxPayout, notional });
     } catch (e) {
-      setErr((e as Error).message.split("\n")[0].slice(0, 200)); setStatus(null);
+      const m = (e as Error).message;
+      if (/not been authorized/i.test(m)) { disconnectWallet(); setErr("Your wallet has not allowed this site. Choose Connect wallet at the top and try again."); }
+      else setErr(m.split("\n")[0].slice(0, 200));
+      setStatus(null);
     }
   }
 
