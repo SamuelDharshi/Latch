@@ -42,6 +42,7 @@ export async function parseIntent(text: string): Promise<ConciergeResult> {
   // dedicated key so the app never picks up an unrelated ANTHROPIC_API_KEY from the shell
   const apiKey = process.env.LLM_API_KEY;
   if (!apiKey) return process.env.X402_CONCIERGE === "off" || !process.env.AGENT_PRIVATE_KEY ? rulesParse(text) : paidParse(text);
+  if (process.env.LLM_BASE_URL) return openAiParse(text, apiKey);
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const client = new Anthropic({ apiKey });
   const today = new Date().toISOString().slice(0, 10);
@@ -84,6 +85,34 @@ export async function parseIntent(text: string): Promise<ConciergeResult> {
     return { ok: false, reason: v.reason, via: "llm", raw };
   }
   return { ok: true, proposal: v.proposal, via: "llm", costUsd };
+}
+
+/** Any OpenAI-compatible endpoint (we use NVIDIA Nemotron). Same strict schema as the other paths; rules as fallback. */
+async function openAiParse(text: string, apiKey: string): Promise<ConciergeResult> {
+  try {
+    const system = SYSTEM.replace("Call the propose_lock tool once.", "Reply with ONLY one JSON object with keys assetId, notional, tenorDays, departureDate (flights only), explanation. No other keys.") + ` Today is ${new Date().toISOString().slice(0, 10)}.`;
+    const r = await fetch(`${process.env.LLM_BASE_URL!.replace(/\/$/, "")}/chat/completions`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+      body: JSON.stringify({ model: CONFIG.llmModel, max_tokens: 500, temperature: 0, chat_template_kwargs: { enable_thinking: false }, messages: [{ role: "system", content: system }, { role: "user", content: text.slice(0, 500) }] }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!r.ok) throw new Error(`llm ${r.status}`);
+    const j = (await r.json()) as { choices: { message: { content: string | null } }[]; usage?: { prompt_tokens: number; completion_tokens: number } };
+    const out = j.choices[0]?.message?.content ?? "";
+    const raw = JSON.parse(out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1));
+    if (raw.departureDate === null || raw.departureDate === "") delete raw.departureDate;
+    const costUsd = ((j.usage?.prompt_tokens ?? 0) * CONFIG.llmUsdPerMTokIn + (j.usage?.completion_tokens ?? 0) * CONFIG.llmUsdPerMTokOut) / 1e6;
+    const { recordCost } = await import("./ledger");
+    await recordCost("llm-inference", costUsd, `${CONFIG.llmModel} ${j.usage?.prompt_tokens ?? 0}in/${j.usage?.completion_tokens ?? 0}out`);
+    const v = validateProposal(raw);
+    if (v.ok) return { ok: true, proposal: v.proposal, via: "llm", costUsd };
+    await logDecision({ kind: "refuse", inputs: { text: text.slice(0, 120), raw }, why: `LLM proposal rejected by schema: ${v.reason}` });
+    return { ok: false, reason: v.reason, via: "llm", raw };
+  } catch (e) {
+    console.error("[concierge] LLM unavailable, falling back to rules:", (e as Error).message.slice(0, 120));
+    return rulesParse(text);
+  }
 }
 
 /** The same intake through a third-party model paid per call over x402. Same strict schema; rules as fallback. */
