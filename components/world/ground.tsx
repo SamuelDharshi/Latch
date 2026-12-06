@@ -68,8 +68,8 @@ export function WalkMarker({ target }: { target: () => V | undefined }) {
 
 export function Clouds() {
   const g = useRef<THREE.Group>(null);
-  useFrame((_, dt) => g.current?.children.forEach((c) => { c.position.x += dt * 0.9; if (c.position.x > 85) c.position.x = -85; }));
-  return <group ref={g}>{Array.from({ length: 9 }, (_, i) => <group key={i} position={[(rnd(i) - 0.5) * 160, 34 + rnd(i + 3) * 8, (rnd(i + 7) - 0.5) * 100]} scale={0.55 + rnd(i + 11) * 0.5}>{([[0, 0, 0, 1.4], [1.5, -0.2, 0.3, 1], [-1.4, -0.3, -0.2, 0.9], [0.5, 0.4, -0.4, 0.9]] as const).map(([x, y, z, r], k) => <mesh key={k} position={[x, y, z]} scale={[1, 0.6, 1]}><icosahedronGeometry args={[r, 1]} /><meshStandardMaterial color="#fbf6ec" transparent opacity={0.45} flatShading depthWrite={false} /></mesh>)}</group>)}</group>;
+  useFrame((_, dt) => g.current?.children.forEach((c) => { c.position.x += dt * 0.9; if (c.position.x > 150) c.position.x = -150; }));
+  return <group ref={g}>{Array.from({ length: 9 }, (_, i) => <group key={i} position={[(rnd(i) - 0.5) * 300, 34 + rnd(i + 3) * 8, (rnd(i + 7) - 0.5) * 200]} scale={0.55 + rnd(i + 11) * 0.5}>{([[0, 0, 0, 1.4], [1.5, -0.2, 0.3, 1], [-1.4, -0.3, -0.2, 0.9], [0.5, 0.4, -0.4, 0.9]] as const).map(([x, y, z, r], k) => <mesh key={k} position={[x, y, z]} scale={[1, 0.6, 1]}><icosahedronGeometry args={[r, 1]} /><meshStandardMaterial color="#fbf6ec" transparent opacity={0.45} flatShading depthWrite={false} /></mesh>)}</group>)}</group>;
 }
 
 /** A country that is hidden: just a white slab, nothing built on it. */
@@ -84,28 +84,37 @@ export function FogIsland({ c, size }: { c: V; size: V }) {
 
 const hash = (s: string) => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
 
-/** Puffy white clouds that close over an island (covered) or part and shrink away (revealed). */
+/**
+ * A hidden country: the island is closed over by pale, stacked clay layers with the faint outlines of blocks
+ * and towers under them (same soft look as the reference). It rises into place when covered and sinks away
+ * when you arrive.
+ */
 export function CloudCover({ id, c, size, covered }: { id: string; c: V; size: V; covered: boolean }) {
   const root = useRef<THREE.Group>(null);
-  const puffs = useMemo(() => {
-    const out: { p: [number, number, number]; r: number; k: number }[] = [];
+  const parts = useMemo(() => {
     const [w, d] = size;
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) {
-      const n = hash(id + i + "x" + j);
-      out.push({ p: [-w / 2 + ((i + 0.5) * w) / 5 + ((n % 7) - 3) * 0.3, 0.6 + (n % 5) * 0.5, -d / 2 + ((j + 0.5) * d) / 4 + (((n >> 3) % 7) - 3) * 0.3], r: 3.4 + (n % 9) * 0.22, k: (n % 100) / 100 });
+    const out: { p: [number, number, number]; s: [number, number, number]; col: string }[] = [
+      { p: [0, 0.5, 0], s: [w + 1.4, 1.6, d + 1.4], col: "#f2e9d8" },
+      { p: [0, 1.8, 0], s: [w - 0.6, 1.0, d - 0.6], col: "#f6eee0" },
+      { p: [0, 2.7, 0], s: [w - 3.4, 0.8, d - 3.2], col: "#faf4e8" },
+    ];
+    for (let i = 0; i < 9; i++) {
+      const n = hash(id + "blk" + i);
+      const bw = 2.2 + (n % 4) * 0.7, bd = 2.2 + ((n >> 3) % 4) * 0.7, bh = 1.4 + ((n >> 6) % 5) * 0.9;
+      out.push({ p: [((n % 11) - 5) * (w / 13), 3.1 + bh / 2, (((n >> 4) % 9) - 4) * (d / 11)], s: [bw, bh, bd], col: ["#f7f0e3", "#efe5d2", "#fbf6ec"][n % 3] });
     }
-    for (let i = 0; i < 8; i++) { const n = hash(id + "hi" + i); out.push({ p: [((n % 9) - 4) * 1.5, 4 + (n % 4) * 1.6, (((n >> 4) % 9) - 4) * 1.3], r: 3 + (n % 6) * 0.3, k: (n % 100) / 100 }); }
     return out;
   }, [id, size]);
   useFrame(({ clock }, dt) => {
     const g = root.current;
     if (!g) return;
     g.children.forEach((m, i) => {
-      const p = puffs[i], target = covered ? 1 : 0, s = m.scale.x + (target - m.scale.x) * (1 - Math.exp(-dt * (covered ? 2.2 : 3)) );
-      m.scale.setScalar(Math.max(0.0001, s));
+      const target = covered ? 1 : 0;
+      const s = m.scale.y + (target - m.scale.y) * (1 - Math.exp(-dt * (covered ? 2.4 : 3.2)));
+      m.scale.set(1, Math.max(0.0001, s), 1);
       m.visible = s > 0.01;
-      m.position.set(p.p[0] + Math.sin(clock.elapsedTime * 0.3 + p.k * 6) * 0.35, p.p[1] + Math.sin(clock.elapsedTime * 0.5 + p.k * 9) * 0.15 + (1 - s) * 5, p.p[2]);
+      m.position.set(parts[i].p[0], parts[i].p[1] * s + Math.sin(clock.elapsedTime * 0.5 + i) * 0.04 * s - (1 - s) * 1.5, parts[i].p[2]);
     });
   });
-  return <group ref={root} position={[c[0], 0, c[1]]}>{puffs.map((p, i) => <mesh key={i} scale={0.0001} visible={false}><icosahedronGeometry args={[p.r, 1]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.97} depthWrite={false} /></mesh>)}</group>;
+  return <group ref={root} position={[c[0], 0, c[1]]}>{parts.map((p, i) => <mesh key={i} scale={[1, 0.0001, 1]} visible={false}><boxGeometry args={p.s} /><meshStandardMaterial color={p.col} roughness={0.95} flatShading /></mesh>)}</group>;
 }

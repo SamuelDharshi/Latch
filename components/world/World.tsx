@@ -51,7 +51,7 @@ function Courier({ state, onArrive, zoom, overview }: { state: MutableRefObject<
     camera.position.copy(look.current).add(new THREE.Vector3(60, 56, 60).applyAxisAngle(new THREE.Vector3(0, 1, 0), angle.current));
     camera.lookAt(look.current);
     const o = camera as THREE.OrthographicCamera;
-    const target = s.trip ? Math.min(size.width / 90, 15) : overview ? Math.min(size.width / 182, size.height / 106) : zoom * Math.min(1, size.width / 900 + 0.35);
+    const target = s.trip ? Math.min(size.width / 90, 15) : overview ? Math.min(size.width / 320, size.height / 186) : zoom * Math.min(1, size.width / 900 + 0.35);
     o.zoom = THREE.MathUtils.damp(o.zoom, target, 4, dt); o.updateProjectionMatrix();
   });
   return <group ref={g} scale={1.15}>
@@ -96,7 +96,7 @@ export default function World({ visible, paused, counts, drop, onAgent, night, s
   return (
     <Canvas frameloop={paused ? "demand" : "always"} orthographic shadows dpr={[1, 1.75]} camera={{ position: [60, 56, 60], zoom: 17, near: -200, far: 600 }}>
       <color attach="background" args={[night ? "#16233f" : "#7fa5b0"]} />
-      <fog attach="fog" args={[night ? "#1b2a4a" : "#a9c2c9", 220, 420]} />
+      <fog attach="fog" args={[night ? "#1b2a4a" : "#a9c2c9", 360, 700]} />
       <hemisphereLight args={night ? ["#8fa6e0", "#1a2238", 0.55] : ["#fdf3df", "#4b6b7a", 1]} />
       <directionalLight position={[36, 60, 20]} intensity={night ? 0.55 : 1.9} color={night ? "#a9bfff" : "#fff1d6"} castShadow shadow-mapSize={[4096, 4096]} shadow-camera-left={-110} shadow-camera-right={110} shadow-camera-top={110} shadow-camera-bottom={-110} shadow-camera-far={220} />
       <Night.Provider value={night}>
