@@ -27,7 +27,7 @@ export default function Market() {
           </button>
         ))}
       </div>
-      {error && <div className="card mt-4 text-rose-700">Could not load the market.</div>}
+      {error && <div className="card mt-4 text-rose-700">Could not load the market. <button className="underline" onClick={() => window.location.reload()}>Try again</button></div>}
       {!data && !error && <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="card h-56 animate-pulse" />)}</div>}
       {tab === "live" && <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{feed.rows.map((r) => <FeedRowCard key={r.id} r={r} history={feed.history} />)}{!feed.at && <div className="card animate-pulse">Connecting…</div>}</div>}
       {tab !== "live" && data && list.length === 0 && <div className="card mt-4">{tab === "fare" ? "No flight lock is on sale. A flight lock needs a real, observed fare for the route, and none has been entered yet. Nothing is shown here until one exists." : "No live locks here yet."}</div>}

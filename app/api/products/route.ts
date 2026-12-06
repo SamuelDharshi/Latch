@@ -2,6 +2,7 @@ import { listProducts } from "@/lib/products";
 import { readUnderwriter } from "@/lib/ens";
 import { CONFIG } from "@/config";
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 /** The catalogue is read from ENS (locks.<root>), not from a JSON file (PRD §9.2). */
 export async function GET(req: Request) {

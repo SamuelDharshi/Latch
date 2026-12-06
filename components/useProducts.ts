@@ -13,7 +13,23 @@ export function useCatalogue(all = false) {
   const [data, setData] = useState<Catalogue | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    fetch(`/api/products${all ? "?all=1" : ""}`, { cache: "no-store" }).then((r) => r.json()).then(setData).catch((e) => setError(String(e)));
+    let dead = false;
+    (async () => {
+      // a slow or dropped request is retried, never left as a blank page
+      for (let i = 0; i < 4 && !dead; i++) {
+        try {
+          const r = await fetch(`/api/products${all ? "?all=1" : ""}`, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
+          if (!r.ok) throw new Error(`status ${r.status}`);
+          const j = await r.json();
+          if (!dead) { setData(j); setError(null); }
+          return;
+        } catch (e) {
+          if (i === 3 && !dead) setError(String(e));
+          else await new Promise((res) => setTimeout(res, 1500 * (i + 1)));
+        }
+      }
+    })();
+    return () => { dead = true; };
   }, [all]);
   return { data, error };
 }
