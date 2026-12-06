@@ -10,8 +10,8 @@ import { useRouter } from "next/navigation";
 import { LocksDrawer, type Receipt } from "./LocksDrawer";
 import { HOME, PlacesBar } from "./PlacesBar";
 import { WalletButton } from "../WalletButton";
-import { ReceiptCard } from "./ReceiptCard";
-import { journeyFor } from "./journey";
+import { ReceiptCard, type Travel } from "./ReceiptCard";
+import { dueTravel, journeyFor, readTravelled, saveTravelled, visiblePlaces, type Pos } from "./journey";
 import { burnerAddress } from "@/lib/burner";
 import { Ticker } from "./Ticker";
 import { tripSeconds } from "./Flight";
@@ -45,15 +45,21 @@ export function WorldHome() {
   const [counts, setCounts] = useState<Partial<Record<PlaceId, number>>>({});
   const [drop, setDrop] = useState<{ city: PlaceId; born: number } | null>(null);
   const [result, setResult] = useState<{ receipt: Receipt | null; preview: string | null } | null>(null);
-  const pending = useRef<{ receipt: Receipt | null; preview: string | null; to: PlaceId } | null>(null);
+  const pending = useRef<{ receipt: Receipt | null; preview: string | null; to: PlaceId; travel?: Travel; positionId?: number } | null>(null);
+  const [positions, setPositions] = useState<Pos[]>([]);
+  const [travelled, setTravelled] = useState<Set<number>>(new Set());
+  const [revealAll, setRevealAll] = useState(false);
+  const [travel, setTravel] = useState<Travel | null>(null);
   const loadCounts = useCallback(async () => {
     const j = await fetch(`/api/positions?owner=${burnerAddress()}`).then((r) => r.json()).catch(() => null);
     if (!j?.positions) return;
+    setPositions(j.positions);
     const m: Partial<Record<PlaceId, number>> = {};
     for (const p of j.positions) if (p.product && !p.claimed) { const c = journeyFor(String(p.product.assetId)).to; m[c] = (m[c] ?? 0) + 1; }
     setCounts(m);
   }, []);
-  useEffect(() => { loadCounts(); const t = setInterval(loadCounts, 30_000); return () => clearInterval(t); }, [loadCounts]);
+  useEffect(() => setTravelled(readTravelled()), []);
+  useEffect(() => { loadCounts(); const t = setInterval(loadCounts, 15_000); return () => clearInterval(t); }, [loadCounts]);
   const [drawer, setDrawer] = useState<PlaceId | null>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const turn = (by: number) => { state.current.turn += by; };
@@ -81,6 +87,11 @@ export function WorldHome() {
     if (!done || done.to !== p) { setCard(p); return; }
     pending.current = null;
     setCard(null);
+    if (done.travel) {
+      setTravel(done.travel);
+      setTravelled((t) => { const n = new Set(t).add(done.positionId!); saveTravelled(n); return n; });
+      return;
+    }
     setResult({ receipt: done.receipt, preview: done.preview });
     if (done.receipt) { setDrop({ city: p, born: performance.now() }); loadCounts(); }
   }, [loadCounts]);
@@ -97,6 +108,18 @@ export function WorldHome() {
     setResult(null);
     fly(from, to);
   }, [fly]);
+  // when a lock's days are over, the plane takes you there by itself
+  const flyOnExpiry = useCallback(() => {
+    if (pending.current || state.current.trip) return;
+    const due = dueTravel(positions, travelled, Math.floor(Date.now() / 1000));
+    if (!due?.product) return;
+    const { from, to } = journeyFor(due.product.assetId);
+    pending.current = { receipt: null, preview: null, to, positionId: due.id, travel: { label: due.product.label, to: PLACES[to].name, settled: due.product.settled, payout: due.payoutIfNow } };
+    setDrawer(null); setResult(null); setTravel(null);
+    fly(from, to);
+  }, [positions, travelled, fly]);
+  useEffect(() => { flyOnExpiry(); const t = setInterval(flyOnExpiry, 5_000); return () => clearInterval(t); }, [flyOnExpiry]);
+  const visible = visiblePlaces(positions, travelled, Math.floor(Date.now() / 1000), revealAll);
   const go = useCallback((p: PlaceId) => { if (state.current.trip) return; const here = cityAt(state.current.pos); if (here !== p) { fly(here, p); return; } setCard(null); setOverview(false); setPassport(false); state.current.goal = p; state.current.path = route(state.current.pos, spotOf(p)); }, [fly, arrive]);
   useEffect(() => {
     if (!document.createElement("canvas").getContext("webgl2")) setWebgl(false);
@@ -110,7 +133,8 @@ export function WorldHome() {
       const d: Record<string, V> = { ArrowUp: [-1, -1], w: [-1, -1], ArrowDown: [1, 1], s: [1, 1], ArrowLeft: [-1, 1], a: [-1, 1], ArrowRight: [1, -1], d: [1, -1] };
       const v = d[e.key];
       if (e.key === "Escape") { setDrawer(null); setCard(null); return; }
-      if (e.key === "q" || e.key === "e") { turn(e.key === "q" ? -1 : 1); return; }
+      if (e.key === "[" || e.key === "]") { turn(e.key === "[" ? -1 : 1); return; }
+      if ((e.key === "e" || e.key === "E") && !e.metaKey && !e.ctrlKey && document.activeElement === document.body && !state.current.trip) { setCard(null); setDrawer(cityAt(state.current.pos)); return; }
       if (e.key === "Enter" && document.activeElement === document.body) { document.querySelector<HTMLElement>("[data-primary]")?.click(); return; }
       if (!v || state.current.trip) return;
       e.preventDefault();
@@ -126,14 +150,16 @@ export function WorldHome() {
       onPointerDown={(e) => { if (e.target instanceof HTMLCanvasElement) drag.current = { x: e.clientX, y: e.clientY }; }}
       onPointerMove={onDrag} onPointerUp={() => { drag.current = null; }} onPointerLeave={() => { drag.current = null; }}
       onWheel={(e) => { if (e.target instanceof HTMLCanvasElement) { setOverview(false); setZoom((z) => Math.min(70, Math.max(8, z * (e.deltaY > 0 ? 0.9 : 1.1)))); } }}>
-      {webgl ? <World paused={drawer !== null} counts={counts} drop={drop} onAgent={() => router.push("/agent")} night={night} state={state} zoom={zoom} overview={overview} onArrive={arrive} onGo={go} seen={seen} /> : <div className="grid h-full place-items-center p-6 text-center"><div className={`${chip} p-6`}>This browser can&apos;t draw the 3D world. <Link className="underline" href="/market">Open the market</Link></div></div>}
+      {webgl ? <World visible={visible} paused={drawer !== null} counts={counts} drop={drop} onAgent={() => router.push("/agent")} night={night} state={state} zoom={zoom} overview={overview} onArrive={arrive} onGo={go} seen={seen} /> : <div className="grid h-full place-items-center p-6 text-center"><div className={`${chip} p-6`}>This browser can&apos;t draw the 3D world. <Link className="underline" href="/market">Open the market</Link></div></div>}
       <button onClick={() => setCard("intro")} className={`${chip} absolute left-4 top-3 z-30 flex w-64 items-center gap-2 px-4 py-3 font-title text-xl font-bold max-md:w-auto`}><Logo className="h-6 w-6 text-lock" />Latch</button>
       <nav className={`${chip} absolute right-4 top-4 z-30 flex items-center gap-1 px-2 py-1.5 text-sm font-semibold max-sm:top-20`}>
         {([["/market", "Market"], ["/positions", "My locks"], ["/agent", "Agent"], ["/stats", "Books"], ["/island", "Island"]] as const).map(([h, t]) => <Link key={h} href={h} className="rounded-lg px-2.5 py-1.5 hover:bg-[#f0e8d8]">{t}</Link>)}
         <WalletButton className="ml-1" />
       </nav>
-      <AnimatePresence>{result && <ReceiptCard receipt={result.receipt} preview={result.preview} onClose={() => setResult(null)} />}</AnimatePresence>
-      {!flying && !result && <Ticker />}
+      {!flying && !drawer && !card && !result && !travel && <button onClick={() => setDrawer(here)} className={`${chip} absolute bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 px-4 py-2.5 text-sm font-semibold max-md:hidden md:left-[calc(50%+8rem)]`}><kbd className="grid h-6 w-6 place-items-center rounded-md bg-ink text-xs text-surface">E</kbd>Open {PLACES[here].name} market</button>}
+      {visible && !flying && <div className={`${chip} pointer-events-none absolute left-1/2 top-16 z-20 max-w-sm -translate-x-1/2 px-4 py-2 text-center text-xs font-semibold md:left-[calc(50%+8rem)]`}>Your flight lock is live. The plane takes you when its days are over.</div>}
+      <AnimatePresence>{result && <ReceiptCard receipt={result.receipt} preview={result.preview} onClose={() => setResult(null)} />}{travel && <ReceiptCard receipt={null} preview={null} travel={travel} onClose={() => setTravel(null)} />}</AnimatePresence>
+      {!flying && !result && !travel && <Ticker />}
       <AnimatePresence>{drawer && <LocksDrawer key={drawer} city={drawer} onClose={() => setDrawer(null)} onLocked={(r) => journey(r.assetId, r)} onPreview={(id) => journey(id, null)} />}</AnimatePresence>
       <AnimatePresence mode="wait">
         {card && <motion.div key={card} initial={{ opacity: 0, y: 24, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12 }} className={`${chip} absolute left-4 right-4 z-30 p-6 max-md:bottom-24 md:left-auto md:right-24 md:top-1/3 md:w-[380px]`}>
@@ -152,7 +178,7 @@ export function WorldHome() {
           </div>
         </motion.div>}
       </AnimatePresence>
-      <PlacesBar here={here} flyingTo={flying?.to ?? null} seen={seen} onPick={(id) => { setDrawer(null); setResult(null); if (id === here && !state.current.trip) { setOverview(false); setCard(id); } else go(id); }} />
+      <PlacesBar visible={visible} onReveal={() => setRevealAll(true)} here={here} flyingTo={flying?.to ?? null} seen={seen} onPick={(id) => { setDrawer(null); setResult(null); if (id === here && !state.current.trip) { setOverview(false); setCard(id); } else go(id); }} />
       <button aria-label="How to play" onClick={() => setCard("intro")} className={`${chip} absolute right-4 top-20 z-20 p-3 max-sm:hidden`}><HelpCircle size={18} /></button>
       {flying && <div className={`${chip} absolute left-1/2 top-24 z-30 w-[min(360px,calc(100%-2rem))] -translate-x-1/2 p-4 sm:top-5`}>
         <div className="flex items-center justify-between font-title font-bold"><span>{PLACES[flying.from].name}</span><Plane size={18} className="rotate-45 text-lock" /><span>{PLACES[flying.to].name}</span></div>
