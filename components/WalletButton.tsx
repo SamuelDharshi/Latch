@@ -43,13 +43,10 @@ export function WalletButton({ className = "" }: { className?: string }) {
       {open && (
         <div role="dialog" aria-label="Wallet" className="absolute right-0 top-full z-[70] mt-2 w-72 space-y-3 rounded-[18px] border border-ink/10 bg-surface p-4 text-left text-sm font-normal text-ink shadow-2xl">
           <div>
-            <div className="label">{own ? "Your wallet" : "Test wallet in this browser"}</div>
+            <div className="label">{own ? "Your wallet" : "Wallet in this browser"}</div>
             <a className="mono mt-1 inline-flex items-center gap-1 text-xs underline" target="_blank" rel="noreferrer" href={`https://hashscan.io/testnet/account/${addr}`}>{addr.slice(0, 10)}…{addr.slice(-8)} on HashScan <ExternalLink size={12} /></a>
             <div className="mono mt-1 text-xs">{bal ? `${bal.usdc.toFixed(2)} USDC · ${bal.hbar.toFixed(2)} HBAR` : "Reading balances…"}</div>
           </div>
-          {!own && (hasBrowserWallet()
-            ? <button disabled={busy} onClick={connect} className="btn-primary w-full py-2 text-sm">Connect MetaMask</button>
-            : <a className="btn-primary w-full py-2 text-sm" target="_blank" rel="noreferrer" href="https://metamask.io/download/">Install MetaMask</a>)}
           <button disabled={busy} onClick={funds} className="btn-ghost w-full py-2 text-sm"><Coins size={15} />Add funds</button>
           {own && <button onClick={() => { disconnectWallet(); window.location.reload(); }} className="inline-flex w-full items-center justify-center gap-1.5 text-xs font-semibold"><LogOut size={13} />Disconnect</button>}
           {msg && <p role="status" className="rounded-lg bg-white/70 p-2 text-xs">{msg}</p>}

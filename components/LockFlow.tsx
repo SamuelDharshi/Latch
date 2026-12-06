@@ -57,7 +57,7 @@ export function LockFlow({ p, data, initial, onLocked }: { p: P; data: Catalogue
       setTx(h); setStatus(null); onLocked?.({ tx: h, fee: q.quote.human.premium, maxPayout: q.quote.human.maxPayout, notional });
     } catch (e) {
       const m = (e as Error).message;
-      if (/not been authorized/i.test(m)) { disconnectWallet(); setErr("Your wallet has not allowed this site. Choose Connect wallet at the top and try again. " + (m.match(/\[step: [a-z]+\]/)?.[0] ?? "")); }
+      if (/not been authorized/i.test(m)) { disconnectWallet(); setErr("Your wallet has not allowed this site. Reload the page to use the built-in wallet. " + (m.match(/\[step: [a-z]+\]/)?.[0] ?? "")); }
       else setErr(m.split("\n")[0].slice(0, 200));
       setStatus(null);
     }
@@ -92,7 +92,7 @@ export function LockFlow({ p, data, initial, onLocked }: { p: P; data: Catalogue
         <button className="btn-primary w-full py-4 text-xl" disabled={q?.status !== "ok" || !!status} onClick={buy}>{status ?? (premium != null ? `Lock for $${premium.toFixed(2)}` : q ? "Unavailable" : "Getting price…")}</button>
         {q?.status === "ok" && <p className="text-center text-xs">{(q.quote.human.premiumPct * 100).toFixed(2)}% of the amount. The fee is the most you can lose. Valid 2 minutes.</p>}
         {err && <p role="alert" className="rounded-xl bg-rose-50 p-2 text-sm text-rose-900">{err}</p>}
-        <p className="text-xs opacity-80">{own ? "Paying from your connected wallet. It will ask you to approve the fee, then the lock." : "No wallet needed: this browser has its own wallet. To pay from your own, choose Connect wallet at the top."}</p>
+        <p className="text-xs opacity-80">{own ? "Paying from your connected wallet. It will ask you to approve the fee, then the lock." : "No wallet needed: this browser has its own wallet."}</p>
       </div>
       {notional > 0 && spot > 0 && <PayoutDisclosure direction={p.direction} spot={spot} strikes={p.strikes} notional={notional} cap={p.cap} assetClass={p.class} quoteCcy={p.quoteCcy} />}
       {q?.status === "ok" && <QuoteBreakdown direction={p.direction} spot={spot} strikes={p.strikes} sigma={p.sigma} T={yearsFromSecs(p.expiryTs - Date.now() / 1000)} notional={notional} cap={p.cap} premium={q.quote.human.premium} loadBps={q.quote.human.loadBps} />}
