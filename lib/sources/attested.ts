@@ -49,6 +49,11 @@ export function verifyArchived(assetId: string, ts: number, evidence: string): {
   }
 }
 
+/** Raw archived payload for one observation, or null when this machine does not hold it. */
+export function readArchived(assetId: string, ts: number): string | null {
+  try { return fs.readFileSync(path.join(dir(assetId), `${ts}.json`), "utf8"); } catch { return null; }
+}
+
 export function latestArchived(assetId: string): { ts: number; raw: string } | null {
   try {
     const files = fs.readdirSync(dir(assetId)).filter((f) => f.endsWith(".json")).sort();

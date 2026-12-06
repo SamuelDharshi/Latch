@@ -10,7 +10,7 @@ import { logDecision } from "@/lib/hcs";
 import { pythAtByFeed } from "@/lib/sources";
 import { firstRoundAfter } from "@/lib/sources/chainlink";
 import { assetById } from "@/config/assets";
-import { attestedSource, verifyArchived } from "@/lib/sources/attested";
+import { attestedSource, verifyArchived, readArchived } from "@/lib/sources/attested";
 import { listProducts, invalidateProducts, type ProductView } from "@/lib/products";
 import { setTexts } from "@/lib/ens";
 import { refreshLiveList } from "./lister";
@@ -78,7 +78,8 @@ export async function settleProduct(p: ProductView): Promise<boolean> {
       await waitTx(tx);
       await logDecision({
         kind: "settle", productId: p.productId, tx, evidence: obs.evidence,
-        inputs: { price: obs.price, publishTime: obs.publishTime, query: obs.query, source: "attested (trusted operator)" },
+        // the signed payload itself goes on HCS (when it fits), so anyone can re-hash it without trusting this machine's disk
+        inputs: { price: obs.price, publishTime: obs.publishTime, query: obs.query, source: "attested (trusted operator)", ...evidencePayload(p.asset.id, obs.publishTime) },
         why: `${p.slug} settled from signed attested observation ${obs.price}; raw payload archived, hash on HCS`,
       });
     } catch (e) { await refuse(p, `settleAttested failed: ${(e as Error).message.slice(0, 160)}`, {}); return false; }
@@ -87,6 +88,12 @@ export async function settleProduct(p: ProductView): Promise<boolean> {
   invalidateProducts();
   if (p.ensName) { try { await setTexts(p.ensName, { "latch.status": "settled" }); await refreshLiveList(); } catch { /* best effort */ } }
   return true;
+}
+
+/** The archived payload for an observation if it is small enough to travel in one HCS message. */
+function evidencePayload(assetId: string, ts: number): { payload?: string } {
+  const raw = readArchived(assetId, ts);
+  return raw && raw.length <= 480 ? { payload: raw } : {};
 }
 
 /** After a grace period, the agent triggers claim() for unclaimed positions: funds always go to the owner. */

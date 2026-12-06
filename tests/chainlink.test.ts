@@ -25,3 +25,17 @@ describe("first round at or after expiry", () => {
     await expect(firstRoundAtOrAfter(mk().read, latest, 500)).rejects.toThrow(/history ends/);
   });
 });
+
+import { findEvidence, sha256, type LoggedDecision } from "@/lib/hcs";
+describe("evidence on HCS", () => {
+  const payload = JSON.stringify({ kind: "fx-coinbase", quote: "INR", fetchedAt: 1, response: { data: { currency: "USD", rates: { INR: "83" } } } });
+  const base = { v: 1 as const, kind: "settle" as const, why: "x", ts: 1 };
+  it("accepts a payload that re-hashes to the evidence", () => {
+    const r = findEvidence([{ ...base, evidence: sha256(payload), inputs: { payload }, seq: 7 } as LoggedDecision], sha256(payload));
+    expect(r).toMatchObject({ ok: true, seq: 7 });
+  });
+  it("rejects a tampered payload and a missing one", () => {
+    expect(findEvidence([{ ...base, evidence: sha256(payload), inputs: { payload: payload + " " } } as LoggedDecision], sha256(payload)).ok).toBe(false);
+    expect(findEvidence([], sha256(payload)).ok).toBe(false);
+  });
+});

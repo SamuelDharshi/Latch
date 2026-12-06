@@ -95,6 +95,14 @@ export async function readDecisions(limit = 100): Promise<LoggedDecision[]> {
   }
 }
 
+/** Find the payload for an evidence hash in logged decisions and re-hash it. Pure, so it can be tested. */
+export function findEvidence(decisions: LoggedDecision[], evidence: string): { ok: boolean; payload?: string; seq?: number; reason?: string } {
+  const d = decisions.find((x) => x.evidence === evidence && typeof x.inputs?.payload === "string");
+  if (!d) return { ok: false, reason: "no payload on HCS for this hash" };
+  const payload = d.inputs!.payload as string;
+  return sha256(payload) === evidence ? { ok: true, payload, seq: d.seq } : { ok: false, seq: d.seq, reason: "payload does not match its hash" };
+}
+
 /** Read all decisions (paginated) — used for ledger/approvals. */
 export async function readAllDecisions(max = 2000): Promise<LoggedDecision[]> {
   if (!CONFIG.hcsTopic) return readLocal(max);
