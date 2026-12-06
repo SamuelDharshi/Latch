@@ -45,7 +45,7 @@
 7. [Where the agent earns, spends and decides](#where-the-agent-earns-spends-and-decides)
 8. [How we use each resource (with code)](#how-we-use-each-resource)
 9. [Proof it runs](#proof-it-runs)
-10. [Qualification status](#qualification-status) · [Setup](#setup) · [Architecture](#architecture) · [Decision logic](#decision-logic) · [Economic model](#economic-model)
+10. [Qualification status](#qualification-status) · [Setup](#setup) · [Architecture](#architecture) · [Decision logic](#decision-logic) · [Economic model](#economic-model) · [FAQ](#faq)
 
 ## Use case
 
@@ -765,6 +765,50 @@ Deterministic code decides everything involving money. A model only parses inten
 - **Adapting:** utilisation raises the load; a low treasury forces maximum load and stops new listings.
 - **Books today (testnet, all team-funded):** premiums about 0.21 USDC, one x402 fee, payouts 0.10 USDC, paid inputs about 0.009 USDC. **Outside revenue: zero.** These show mechanics, not economics.
 - HBAR for gas was provided by the Hedera faucet. The agent does not yet earn enough to fund its own gas.
+
+## FAQ
+
+**What is Latch in one sentence?**
+An autonomous agent that sells price locks: you pay a small premium now, and if the price moves against you by expiry, you are paid the difference in USDC.
+
+**Who pays me, and from what money?**
+The vault contract pays you from its USDC treasury. Each lock reserves its maximum payout when it is sold, so the agent cannot spend money that is promised to a buyer. It can withdraw only unreserved funds.
+
+**Do I need a wallet?**
+No. Each browser gets its own built-in wallet, funded with a little testnet HBAR and USDC so you can buy straight away. There is no wallet to install and no sign-in.
+
+**Which day do I pay, and when do I get paid?**
+You pay the premium when you lock. At expiry the agent settles the lock. If the price moved against you, you press **Claim** and the payout arrives in your wallet. If it did not, you pay nothing more and the premium is the whole cost.
+
+**Why did my "10-minute" lock take longer than 10 minutes?**
+HBAR locks settle from the Chainlink HBAR/USD feed, using the first update at or after expiry. That feed updates on price movement or a heartbeat, so the next update can arrive minutes later. In our runs a 10-minute lock settled after 12 and 27 minutes. The agent finds that round with a binary search over the feed's rounds.
+
+**Who decides the price, and can the AI change it?**
+Prices, strikes, premiums, payouts and the settlement side are plain deterministic code. The language model only reads your request and explains decisions; it never sets a number.
+
+**Which locks settle without trusting you?**
+HBAR locks: the vault reads Chainlink on-chain and settles by itself. Currency and fare locks use a rate or fare signed by our agent with a hash of the evidence logged to Hedera Consensus Service, so those two rely on the operator. Currency rates are also cross-checked against the ECB rate and refused if the two differ by more than 1%.
+
+**Where do currency and fare prices come from?**
+Currency rates come from Coinbase's public rates, cross-checked with the ECB. Fares come from Google Flights: read through SerpApi when its key is set, otherwise entered by the operator from a fare they observed, with the evidence file hashed.
+
+**Why is the payout capped?**
+Each lock covers a step of the price move, up to a cap (25% of the amount for fares). The cap is what keeps the vault solvent. The gap between the payout and your real loss is shown before you buy.
+
+**Is this real money?**
+No. Everything runs on Hedera testnet and Sepolia with Circle's testnet USDC. The app refuses to start on any other network.
+
+**Where can I check what the agent did?**
+Every decision is posted to the Hedera Consensus Service topic `0.0.11742235`, and the Proof page lists the contracts and transactions. Each claim in this README has a HashScan link.
+
+**What are the names latch.eth and underwriter.latch.eth?**
+ENS names on Sepolia. They publish the agent's address, its x402 quote endpoint and its ERC-8004 identity (agent #525) so other agents can find it and check it. Each lock also gets a subname that expires with the lock.
+
+**What does the x402 quote endpoint do?**
+Another agent can ask for a quote over HTTP and pay a small fee (0.01 USDC or 0.05 HBAR). An unpaid request gets a 402 reply with the price.
+
+**What happens if the agent is turned off?**
+Nothing new is listed or settled until it is running again. Locks already sold stay in the vault and can still be settled and claimed.
 
 ## All contracts, names and transactions
 
