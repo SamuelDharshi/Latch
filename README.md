@@ -36,15 +36,31 @@
 
 ## Contents
 
-1. [The idea](#the-idea)
-2. [What you can lock](#what-you-can-lock)
-3. [A lock, start to finish](#a-lock-start-to-finish)
-4. [How the app works](#how-the-app-works)
-5. [How to use it](#how-to-use-it)
-6. [Where the agent earns, spends and decides](#where-the-agent-earns-spends-and-decides)
-7. [How we use each resource (with code)](#how-we-use-each-resource)
-8. [Proof it runs](#proof-it-runs)
-9. [Qualification status](#qualification-status) · [Setup](#setup) · [Architecture](#architecture) · [Decision logic](#decision-logic) · [Economic model](#economic-model) · [Honest limits](#honest-limits)
+1. [Use case](#use-case)
+2. [The idea](#the-idea)
+3. [What you can lock](#what-you-can-lock)
+4. [A lock, start to finish](#a-lock-start-to-finish)
+5. [How the app works](#how-the-app-works)
+6. [How to use it](#how-to-use-it)
+7. [Where the agent earns, spends and decides](#where-the-agent-earns-spends-and-decides)
+8. [How we use each resource (with code)](#how-we-use-each-resource)
+9. [Proof it runs](#proof-it-runs)
+10. [Qualification status](#qualification-status) · [Setup](#setup) · [Architecture](#architecture) · [Decision logic](#decision-logic) · [Economic model](#economic-model) · [Honest limits](#honest-limits)
+
+## Use case
+
+Latch protects people from a price moving against them before they pay. A traveller who has seen a ₹8,000 Delhi to Dubai fare but is not ready to book can pay about 3.4% to lock it for two weeks; if the fare rises, Latch pays the difference in cash. A worker sending $500 home to Nigeria can pay about 2.75% to guarantee the naira their family receives; if the rate drops, Latch covers the shortfall.
+
+Nobody else offers these locks. Airlines hold fares for hours, Wise locks FX for at most 48 hours and does not quote volatile pairs, and no options market covers one route on one date. Latch's underwriter agent prices each lock, collateralises it on Hedera, settles it from Chainlink or from signed rate and fare evidence, and logs every decision on HCS. Other AI agents (travel or payments bots) find locks through ENS and buy them over x402, so they can protect their users' prices automatically.
+
+| Who | What they get |
+|---|---|
+| **Travellers** | Lock a fare while they decide. If it rises, they are paid the difference. Latch pays cash; it does not hold the seat |
+| **Families receiving money from abroad** | A guaranteed amount on payday, even if the currency drops |
+| **AI agents** (a booking or remittance bot) | Buy a lock for their user without a human, paying over x402 |
+| **The underwriter agent itself** | A self-funding business: earns premiums, pays for its own data and AI, hedges its risk |
+
+> One line: *pay a small fee to lock today's flight fare or the amount your family receives. If the price moves against you, Latch's agent pays the difference.* The percentages above are examples of the fee at those sizes, not a promise; the app shows the exact fee before you buy.
 
 ## The idea
 
