@@ -185,7 +185,7 @@ export function WorldHome() {
       {flying && <div className={`${chip} absolute left-1/2 top-24 z-30 w-[min(360px,calc(100%-2rem))] -translate-x-1/2 p-4 sm:top-5`}>
         <div className="flex items-center justify-between font-title font-bold"><span>{PLACES[flying.from].name}</span><Plane size={18} className="rotate-45 text-lock" /><span>{PLACES[flying.to].name}</span></div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e6dcc8]"><TripBar state={state} /></div>
-        <p className="mt-2 text-xs text-[#8d8274]">A trip through the map. Latch locks fares; it doesn&apos;t sell tickets.</p>
+        <p className="mt-2 text-xs text-[#8d8274]">Lock period over: check your payout. Latch pays cash if the price moved against you. It doesn&apos;t sell tickets or hold a seat.</p>
       </div>}
       <div className="absolute bottom-24 right-4 z-20 flex max-h-[calc(100%-14rem)] max-md:hidden flex-col flex-wrap-reverse gap-2">
         <button aria-label={revealAll ? "Cover the world in clouds" : "Remove the clouds"} aria-pressed={!revealAll} onClick={() => setRevealAll((v) => !v)} className={`${chip} p-3`}><Cloud size={18} /></button>

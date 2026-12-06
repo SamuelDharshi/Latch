@@ -767,6 +767,12 @@ Deterministic code decides everything involving money. A model only parses inten
 ## Honest limits
 
 - **Trusted operator for currency and fare locks.** HBAR locks settle trustlessly from Chainlink. Currency locks use Coinbase's public rate and fare locks an observed fare; both are signed by our agent with an evidence hash on HCS. A production version needs several sources and a dispute window.
+- **Fare locks need a person.** There is no automatic fare feed (no SerpApi key). The two flight locks on sale (Chennai to Dubai, Chennai to New York) were listed from fares the operator read on Google Flights on 2026-12-06 (evidence files in `data/evidence/`); a fare must be entered again at expiry to settle. Only those two routes exist, and the observed price is a round trip.
+- **Payouts are partial.** Steps, capped (25% of the amount for fares), so a large jump is not fully covered.
+- **Buyers so far are the team.** Any outside buyers are friends using the built-in browser wallet; their test funds come from our faucet.
+- **Built-in wallet.** Every browser gets its own testnet wallet, so buying needs no wallet install. Connecting MetaMask works for some setups but can fail with a "not authorized" error; the built-in wallet is the supported path.
+- **The agent loop runs on one machine** (`npm run agent`), not on Vercel. If it is off, nothing is listed or settled.
+- **HCS-14 identity is not done**; ERC-8004 (agent #525) and ENSIP-25 are.
 - **No fare lock is on sale** without a real observed fare (operator attestation, or SerpApi if configured).
 - **Chainlink updates on price movement**, so HBAR settlement can arrive up to about an hour after expiry. The 10-minute demo took 27.3 minutes.
 - **Pyth was dropped:** its API key plan did not cover the feeds needed.
