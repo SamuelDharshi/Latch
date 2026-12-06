@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { HelpCircle, LocateFixed, Map as MapIcon, Maximize, Minus, Moon, Plane, Plus, RotateCcw, RotateCw, Stamp, Sun, X } from "lucide-react";
+import { Cloud, HelpCircle, LocateFixed, Map as MapIcon, Maximize, Minus, Moon, Plane, Plus, RotateCcw, RotateCw, Stamp, Sun, X } from "lucide-react";
 import { Flag } from "./Flag";
 import { useRouter } from "next/navigation";
 import { LocksDrawer, type Receipt } from "./LocksDrawer";
@@ -119,7 +119,9 @@ export function WorldHome() {
     fly(from, to);
   }, [positions, travelled, fly]);
   useEffect(() => { flyOnExpiry(); const t = setInterval(flyOnExpiry, 5_000); return () => clearInterval(t); }, [flyOnExpiry]);
-  const visible = visiblePlaces(positions, travelled, Math.floor(Date.now() / 1000), revealAll);
+  // a live flight lock pins the world to its route; otherwise only where you are (and where you fly) is open
+  const lockRoute = visiblePlaces(positions, travelled, Math.floor(Date.now() / 1000), revealAll);
+  const visible: Set<PlaceId> | null = revealAll ? null : lockRoute ?? new Set<PlaceId>([here, ...(flying ? [flying.to] : [])]);
   const go = useCallback((p: PlaceId) => { if (state.current.trip) return; const here = cityAt(state.current.pos); if (here !== p) { fly(here, p); return; } setCard(null); setOverview(false); setPassport(false); state.current.goal = p; state.current.path = route(state.current.pos, spotOf(p)); }, [fly, arrive]);
   useEffect(() => {
     if (!document.createElement("canvas").getContext("webgl2")) setWebgl(false);
@@ -157,7 +159,7 @@ export function WorldHome() {
         <WalletButton className="ml-1" />
       </nav>
       {!flying && !drawer && !card && !result && !travel && <button onClick={() => setDrawer(here)} className={`${chip} absolute bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 px-4 py-2.5 text-sm font-semibold max-md:hidden md:left-[calc(50%+8rem)]`}><kbd className="grid h-6 w-6 place-items-center rounded-md bg-ink text-xs text-surface">E</kbd>Open {PLACES[here].name} market</button>}
-      {visible && !flying && <div className={`${chip} pointer-events-none absolute left-1/2 top-16 z-20 max-w-sm -translate-x-1/2 px-4 py-2 text-center text-xs font-semibold md:left-[calc(50%+8rem)]`}>Your flight lock is live. The plane takes you when its days are over.</div>}
+      {lockRoute && !flying && <div className={`${chip} pointer-events-none absolute left-1/2 top-16 z-20 max-w-sm -translate-x-1/2 px-4 py-2 text-center text-xs font-semibold md:left-[calc(50%+8rem)]`}>Your flight lock is live. The plane takes you when its days are over.</div>}
       <AnimatePresence>{result && <ReceiptCard receipt={result.receipt} preview={result.preview} onClose={() => setResult(null)} />}{travel && <ReceiptCard receipt={null} preview={null} travel={travel} onClose={() => setTravel(null)} />}</AnimatePresence>
       {!flying && !result && !travel && <Ticker />}
       <AnimatePresence>{drawer && <LocksDrawer key={drawer} city={drawer} onClose={() => setDrawer(null)} onLocked={(r) => journey(r.assetId, r)} onPreview={(id) => journey(id, null)} />}</AnimatePresence>
@@ -165,7 +167,7 @@ export function WorldHome() {
         {card && <motion.div key={card} initial={{ opacity: 0, y: 24, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12 }} className={`${chip} absolute left-4 right-4 z-30 p-6 max-md:bottom-24 md:left-auto md:right-24 md:top-1/3 md:w-[380px]`}>
           <button aria-label="Close" onClick={() => setCard(null)} className="absolute right-3 top-3 rounded-lg p-1 hover:bg-[#f0e8d8]"><X size={16} /></button>
           <h1 className={card === "intro" ? "pr-6 text-3xl leading-tight" : "pr-6 text-2xl font-bold"} style={card === "intro" ? { fontFamily: "var(--font-hero)" } : undefined}>{card && card !== "intro" && <Flag id={card} className="mr-2 inline-block h-5 w-7 align-middle" />}{place ? place.title : "You're home in Chennai."}</h1>
-          <p className="mt-2 text-[#6b6155]">{place ? place.text : "Lock a price for a small fee. If it moves against you, Latch pays you. Pick any place to fly there."}</p>
+          <p className="mt-2 text-[#6b6155]">{place ? place.text : "The rest of the world is under cloud. Pick a place and fly there: the clouds open when you land."}</p>
           {!place && <p className="mt-2 text-sm text-[#8d8274]">Latch locks fares and rates. It doesn't sell tickets.</p>}
           <div className="mt-4 flex flex-wrap gap-2">
             {!place && <button onClick={() => fly(here, "dubai")} className="inline-flex items-center gap-1.5 rounded-xl border-b-4 border-[#6b351f] bg-lock px-4 py-2.5 font-semibold text-white"><Plane size={16} />Fly to Dubai</button>}
@@ -178,7 +180,7 @@ export function WorldHome() {
           </div>
         </motion.div>}
       </AnimatePresence>
-      <PlacesBar visible={visible} onReveal={() => setRevealAll(true)} here={here} flyingTo={flying?.to ?? null} seen={seen} onPick={(id) => { setDrawer(null); setResult(null); if (id === here && !state.current.trip) { setOverview(false); setCard(id); } else go(id); }} />
+      <PlacesBar visible={lockRoute} onReveal={() => setRevealAll(true)} here={here} flyingTo={flying?.to ?? null} seen={seen} onPick={(id) => { setDrawer(null); setResult(null); if (id === here && !state.current.trip) { setOverview(false); setCard(id); } else go(id); }} />
       <button aria-label="How to play" onClick={() => setCard("intro")} className={`${chip} absolute right-4 top-20 z-20 p-3 max-sm:hidden`}><HelpCircle size={18} /></button>
       {flying && <div className={`${chip} absolute left-1/2 top-24 z-30 w-[min(360px,calc(100%-2rem))] -translate-x-1/2 p-4 sm:top-5`}>
         <div className="flex items-center justify-between font-title font-bold"><span>{PLACES[flying.from].name}</span><Plane size={18} className="rotate-45 text-lock" /><span>{PLACES[flying.to].name}</span></div>
@@ -186,6 +188,7 @@ export function WorldHome() {
         <p className="mt-2 text-xs text-[#8d8274]">A trip through the map. Latch locks fares; it doesn&apos;t sell tickets.</p>
       </div>}
       <div className="absolute bottom-24 right-4 z-20 flex max-h-[calc(100%-14rem)] max-md:hidden flex-col flex-wrap-reverse gap-2">
+        <button aria-label={revealAll ? "Cover the world in clouds" : "Remove the clouds"} aria-pressed={!revealAll} onClick={() => setRevealAll((v) => !v)} className={`${chip} p-3`}><Cloud size={18} /></button>
         <button aria-label={night ? "Day" : "Night"} aria-pressed={night} onClick={() => setNight((v) => !v)} className={`${chip} p-3`}>{night ? <Sun size={18} /> : <Moon size={18} />}</button>
         <button aria-label="Rotate left" onClick={() => turn(-1)} className={`${chip} p-3 max-sm:hidden`}><RotateCcw size={18} /></button>
         <button aria-label="Rotate right" onClick={() => turn(1)} className={`${chip} p-3 max-sm:hidden`}><RotateCw size={18} /></button>

@@ -1,7 +1,7 @@
 "use client";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { useRef, type MutableRefObject } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { IDS, islandAt, cityAt, PLACES, SIZE, route, spotOf, type PlaceId, type V } from "./map";
 import { Box, Dubai, Liberty, M, Manhattan, MoneyQuarter, Water } from "./props";
@@ -9,7 +9,7 @@ import { Night } from "./night";
 import { Flag } from "./Flag";
 import { useFeed, fmtRate, shortName } from "../useFeed";
 import { MARKETS } from "./map";
-import { Clouds, FogIsland, Island, WalkMarker } from "./ground";
+import { CloudCover, Clouds, FogIsland, Island, WalkMarker } from "./ground";
 import { FlightPlane, flightPoint, type Trip } from "./Flight";
 import { Agent, DropLock, SmallLock } from "../island/IslandWorld";
 import { Lagos, Australia, Cannes, Chennai, Malaysia, Portugal, Singapore, Taiwan, Tokyo, Vietnam } from "./cities";
@@ -75,22 +75,33 @@ function PinRate({ id }: { id: PlaceId }) {
   return r ? <span className="mono block text-[10px] font-normal text-[#6b6155]">{shortName(r)} {fmtRate(r.price!)}</span> : null;
 }
 
+/** One country: built when visible; when covered, the clouds close first and then the buildings are dropped. */
+function Slot({ id, covered, onWalk }: { id: PlaceId; covered: boolean; onWalk: (e: ThreeEvent<MouseEvent>) => void }) {
+  const [built, setBuilt] = useState(!covered);
+  useEffect(() => {
+    if (!covered) { setBuilt(true); return; }
+    const t = setTimeout(() => setBuilt(false), 1500);
+    return () => clearTimeout(t);
+  }, [covered]);
+  return <>
+    {built
+      ? <group><Island c={PLACES[id].c} size={SIZE} ground={PLACES[id].ground} onWalk={onWalk} /><group position={[PLACES[id].c[0], 0, PLACES[id].c[1]]}>{SCENES[id]}</group></group>
+      : <FogIsland c={PLACES[id].c} size={SIZE} />}
+    <CloudCover id={id} c={PLACES[id].c} size={SIZE} covered={covered} />
+  </>;
+}
+
 export default function World({ visible, paused, counts, drop, onAgent, night, state, zoom, overview, onArrive, onGo, seen }: Props) {
   const walk = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (state.current.trip || e.delta > 6) return; const to: V = [e.point.x, e.point.z], island = islandAt(to); if (island && island !== cityAt(state.current.pos)) { onGo(island); return; } state.current.goal = null; state.current.path = route(state.current.pos, to); };
   return (
     <Canvas frameloop={paused ? "demand" : "always"} orthographic shadows dpr={[1, 1.75]} camera={{ position: [60, 56, 60], zoom: 17, near: -200, far: 600 }}>
-      <color attach="background" args={[night ? "#16233f" : visible ? "#dfe9ec" : "#7fa5b0"]} />
+      <color attach="background" args={[night ? "#16233f" : "#7fa5b0"]} />
       <fog attach="fog" args={[night ? "#1b2a4a" : "#a9c2c9", 220, 420]} />
       <hemisphereLight args={night ? ["#8fa6e0", "#1a2238", 0.55] : ["#fdf3df", "#4b6b7a", 1]} />
       <directionalLight position={[36, 60, 20]} intensity={night ? 0.55 : 1.9} color={night ? "#a9bfff" : "#fff1d6"} castShadow shadow-mapSize={[4096, 4096]} shadow-camera-left={-110} shadow-camera-right={110} shadow-camera-top={110} shadow-camera-bottom={-110} shadow-camera-far={220} />
       <Night.Provider value={night}>
       <Water night={night} />
-      {IDS.map((id) => visible && !visible.has(id)
-        ? <FogIsland key={id} c={PLACES[id].c} size={SIZE} />
-        : <group key={id}>
-            <Island c={PLACES[id].c} size={SIZE} ground={PLACES[id].ground} onWalk={walk} />
-            <group position={[PLACES[id].c[0], 0, PLACES[id].c[1]]}>{SCENES[id]}</group>
-          </group>)}
+      {IDS.map((id) => <Slot key={id} id={id} covered={!!visible && !visible.has(id)} onWalk={walk} />)}
       {!visible && <Liberty p={[-17, 0, 17]} />}
       {/* the underwriter stands in New York */}
       {(!visible || visible.has("newyork")) && <group position={[PLACES.newyork.c[0] + 4.8, 0, PLACES.newyork.c[1] + 2.6]} scale={1.25}><Agent onClick={onAgent} /></group>}

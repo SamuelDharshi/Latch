@@ -81,3 +81,31 @@ export function FogIsland({ c, size }: { c: V; size: V }) {
     <mesh position={[0, -0.1, 0]}><boxGeometry args={[w, 0.26, d]} /><meshBasicMaterial color="#ffffff" /></mesh>
   </group>;
 }
+
+const hash = (s: string) => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+
+/** Puffy white clouds that close over an island (covered) or part and shrink away (revealed). */
+export function CloudCover({ id, c, size, covered }: { id: string; c: V; size: V; covered: boolean }) {
+  const root = useRef<THREE.Group>(null);
+  const puffs = useMemo(() => {
+    const out: { p: [number, number, number]; r: number; k: number }[] = [];
+    const [w, d] = size;
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) {
+      const n = hash(id + i + "x" + j);
+      out.push({ p: [-w / 2 + ((i + 0.5) * w) / 5 + ((n % 7) - 3) * 0.3, 0.6 + (n % 5) * 0.5, -d / 2 + ((j + 0.5) * d) / 4 + (((n >> 3) % 7) - 3) * 0.3], r: 3.4 + (n % 9) * 0.22, k: (n % 100) / 100 });
+    }
+    for (let i = 0; i < 8; i++) { const n = hash(id + "hi" + i); out.push({ p: [((n % 9) - 4) * 1.5, 4 + (n % 4) * 1.6, (((n >> 4) % 9) - 4) * 1.3], r: 3 + (n % 6) * 0.3, k: (n % 100) / 100 }); }
+    return out;
+  }, [id, size]);
+  useFrame(({ clock }, dt) => {
+    const g = root.current;
+    if (!g) return;
+    g.children.forEach((m, i) => {
+      const p = puffs[i], target = covered ? 1 : 0, s = m.scale.x + (target - m.scale.x) * (1 - Math.exp(-dt * (covered ? 2.2 : 3)) );
+      m.scale.setScalar(Math.max(0.0001, s));
+      m.visible = s > 0.01;
+      m.position.set(p.p[0] + Math.sin(clock.elapsedTime * 0.3 + p.k * 6) * 0.35, p.p[1] + Math.sin(clock.elapsedTime * 0.5 + p.k * 9) * 0.15 + (1 - s) * 5, p.p[2]);
+    });
+  });
+  return <group ref={root} position={[c[0], 0, c[1]]}>{puffs.map((p, i) => <mesh key={i} scale={0.0001} visible={false}><icosahedronGeometry args={[p.r, 1]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.97} depthWrite={false} /></mesh>)}</group>;
+}
