@@ -148,18 +148,21 @@ export type SignedQuote = { productId: Hex; notional: string; premium: string; v
 export async function buyWithBurner(vault: Hex, usd: Hex, q: SignedQuote, onStatus: (s: string) => void) {
   const pc = browserPublic();
   await ensureFunded(usd, BigInt(q.premium), onStatus);
-  const w = await browserWallet();
+  const step = async <T,>(name: string, f: () => Promise<T>): Promise<T> => {
+    try { return await f(); } catch (e) { const m = (e as Error).message ?? String(e); throw new Error(`${m.split(String.fromCharCode(10))[0]} [step: ${name}]`); }
+  };
+  const w = await step("connect", () => browserWallet());
   const own = !!connectedAddress();
   const allowance = await pc.readContract({ address: usd, abi: erc20Abi, functionName: "allowance", args: [w.account.address, vault] });
   if (allowance < BigInt(q.premium)) {
     onStatus(own ? "Approve the fee in your wallet…" : "Approving premium…");
     // a real wallet approves exactly this fee; the throwaway burner approves a little ahead to save a step
-    const h = await w.writeContract({ address: usd, abi: erc20Abi, functionName: "approve", args: [vault, own ? BigInt(q.premium) : BigInt(q.premium) * 100n] });
+    const h = await step("approve", () => w.writeContract({ address: usd, abi: erc20Abi, functionName: "approve", args: [vault, own ? BigInt(q.premium) : BigInt(q.premium) * 100n] }));
     onStatus("Confirming approval…");
     await confirm(h);
   }
   onStatus(own ? "Confirm the lock in your wallet…" : "Locking…");
-  const tx = await w.writeContract({ address: vault, abi: vaultAbi, functionName: "buyLock", args: [q.productId, BigInt(q.notional), BigInt(q.premium), BigInt(q.validUntil), BigInt(q.nonce), q.signature] });
+  const tx = await step("lock", () => w.writeContract({ address: vault, abi: vaultAbi, functionName: "buyLock", args: [q.productId, BigInt(q.notional), BigInt(q.premium), BigInt(q.validUntil), BigInt(q.nonce), q.signature] }));
   onStatus("Confirming on Hedera…");
   await confirm(tx);
   return tx;

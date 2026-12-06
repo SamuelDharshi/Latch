@@ -57,7 +57,7 @@ export function LockFlow({ p, data, initial, onLocked }: { p: P; data: Catalogue
       setTx(h); setStatus(null); onLocked?.({ tx: h, fee: q.quote.human.premium, maxPayout: q.quote.human.maxPayout, notional });
     } catch (e) {
       const m = (e as Error).message;
-      if (/not been authorized/i.test(m)) { disconnectWallet(); setErr("Your wallet has not allowed this site. Choose Connect wallet at the top and try again."); }
+      if (/not been authorized/i.test(m)) { disconnectWallet(); setErr("Your wallet has not allowed this site. Choose Connect wallet at the top and try again. " + (m.match(/\[step: [a-z]+\]/)?.[0] ?? "")); }
       else setErr(m.split("\n")[0].slice(0, 200));
       setStatus(null);
     }
