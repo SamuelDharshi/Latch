@@ -1,0 +1,7 @@
+{
+  "agentId": "525",
+  "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+  "chain": 296,
+  "tx": "0xc5701eacaa494b8cc80ad79945d5399a782c8f98ffd23ba482614ec4287b28d4",
+  "uri": "https://latch-price-lock.vercel.app/.well-known/agent-registration.json"
+}

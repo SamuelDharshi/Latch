@@ -2,12 +2,15 @@ import { CONFIG } from "@/config";
 import { CHAINLINK_HBAR_USD } from "@/config/assets";
 import { readCatalogue, readUnderwriter } from "@/lib/ens";
 import { computeStats } from "@/agent/ledger";
+import { IDENTITY_REGISTRY, ensip25Key } from "@/lib/erc8004";
+import ERC8004 from "@/data/erc8004.json";
 import { TxLink } from "@/components/TxLink";
 import { Vignette } from "@/components/island/StaticIsland";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Proof: contracts, names and transactions" };
 
+const AGENT_ID = ERC8004.agentId;
 const hs = (p: string) => `https://hashscan.io/testnet/${p}`;
 const eth = (a: string) => `https://sepolia.etherscan.io/address/${a}`;
 const ens = (n: string) => `https://sepolia.app.ens.domains/${n}`;
@@ -44,6 +47,8 @@ export default async function Proof() {
           <Row label="Agent account">{CONFIG.agentAccountId ? <Ext href={hs(`account/${CONFIG.agentAccountId}`)}>{CONFIG.agentAccountId}</Ext> : "not set"}</Row>
           <Row label="Decision log (HCS topic)">{CONFIG.hcsTopic ? <Ext href={hs(`topic/${CONFIG.hcsTopic}`)}>{CONFIG.hcsTopic}</Ext> : "not set"}</Row>
           <Row label="HBAR/USD oracle">Chainlink aggregator <Ext href={hs(`contract/${CHAINLINK_HBAR_USD}`)}>{CHAINLINK_HBAR_USD}</Ext></Row>
+          <Row label="ERC-8004 identity">Agent #{AGENT_ID} in the Identity Registry <Ext href={hs(`contract/${IDENTITY_REGISTRY}`)}>{IDENTITY_REGISTRY}</Ext>; registration file <Ext href={`${CONFIG.appUrl}/.well-known/agent-registration.json`}>agent-registration.json</Ext>; <Ext href={hs(`transaction/${ERC8004.tx}`)}>registration transaction</Ext></Row>
+          <Row label="ENSIP-25 link">The name points back: <code className="font-mono text-xs">{ensip25Key(AGENT_ID)}</code> on underwriter.latch.eth</Row>
           <Row label="Hedge venue">SaucerSwap V1 router <Ext href={hs("contract/0.0.19264")}>0.0.19264</Ext></Row>
           <Row label="x402 facilitator">Blocky402, <span className="mono">{CONFIG.x402Facilitator}</span></Row>
         </div>

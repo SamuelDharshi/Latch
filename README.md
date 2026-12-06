@@ -665,7 +665,7 @@ Stated as it is today. Anything not done says so.
 | Guardrails | Exposure cap, load curve, human approval, slippage limit, paid-data veto, x402 spend limits | `agent/risk.ts`, `lib/x402-pay.ts` |
 | Decision audit trail on HCS | Done | topic `0.0.11742235` |
 | Pays for its own data via x402 | Done | link above |
-| ERC-8004 / HCS-14 identity | Not done (no registry integration; not faked) | |
+| ERC-8004 identity | Done: agent **#525** in the ERC-8004 Identity Registry on Hedera testnet, registration file served at `/.well-known/agent-registration.json` | [`lib/erc8004.ts`](lib/erc8004.ts), `scripts/erc8004-register.ts`, [register tx](https://hashscan.io/testnet/transaction/0xc5701eacaa494b8cc80ad79945d5399a782c8f98ffd23ba482614ec4287b28d4) |
 | Video | **Not yet** | |
 
 ### ENS: Best Integration of AI Agents with ENSv2
@@ -678,7 +678,7 @@ Stated as it is today. Anything not done says so.
 | Accounts it operates, with signed consent (ENSIP-28) | `accounts[296]`, `accounts[11155111]` with EIP-712 proofs | `scripts/ens-agent-records.ts` |
 | Preferred payment assets and chains (ENSIP-31) | USDC then HBAR on Hedera testnet, ERC-7930 encoded | `lib/ensip-records.ts` |
 | No hard-coded values: app discovers locks through ENS | `/api/products` resolves `locks.latch.eth`; on-chain events are the fallback | `lib/products.ts` |
-| ENSIP-25 agent registry link | Not done | |
+| ENSIP-25 agent registry link | Done: `underwriter.latch.eth` carries `agent-registration[<registry>][525]`, and the registry entry names the ENS name (both directions) | [set tx](https://sepolia.etherscan.io/tx/0xbdd1b77ac9353ba9f131df79a8c0b2da99f83c3133d09cafa0a0a9f63c285e9b), `lib/erc8004.ts` |
 | **Working live demo link** | **Not yet.** Records point at localhost until deployment; then `npm run ens:agent` | |
 
 Not entered: Uniswap, Tachi, and ParticleCS (Bloxchain has no Hedera deployment).
@@ -698,6 +698,7 @@ npm run deploy:contracts        # LatchVault funded with testnet USDC (faucet.ci
 npm run hcs:create              # HCS topic
 npm run ens:setup               # ENSv2 registries, resolvers, roles
 npm run ens:agent               # ENSIP-26/28/31 records (set NEXT_PUBLIC_APP_URL first)
+npm run erc8004                 # ERC-8004 identity on Hedera + ENSIP-25 record (needs the deployed URL)
 npm run list-all                # list currency corridors that pass the rule
 npm run dev                     # app on :3000
 npm run agent                   # the underwriter loop

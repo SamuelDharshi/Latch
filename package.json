@@ -25,7 +25,8 @@
     "fund-faucet": "tsx scripts/fund-faucet.ts",
     "buy-inputs": "tsx scripts/buy-inputs.ts",
     "x402-selftest": "tsx scripts/x402-selftest.ts",
-    "ens:agent": "tsx scripts/ens-agent-records.ts"
+    "ens:agent": "tsx scripts/ens-agent-records.ts",
+    "erc8004": "tsx scripts/erc8004-register.ts"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
