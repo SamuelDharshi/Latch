@@ -1,0 +1,18 @@
+{
+  "kind": "manual",
+  "assetId": "fare-maa-jfk-eco",
+  "query": {
+    "origin": "MAA",
+    "destination": "JFK",
+    "departureDate": "2026-12-19",
+    "cabin": "economy",
+    "pax": 1,
+    "currency": "USD",
+    "selection": "cheapest"
+  },
+  "price": 1054.34,
+  "currency": "USD",
+  "screenshotSha256": "82e2d3d9bd91d3c82937ce4a67eaf851d850838932d0fedab1ae028d5dcff9e0",
+  "operator": "latch-operator",
+  "observedAt": 1796551984
+}

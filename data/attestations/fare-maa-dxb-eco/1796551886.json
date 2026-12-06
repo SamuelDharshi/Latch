@@ -1,0 +1,18 @@
+{
+  "kind": "manual",
+  "assetId": "fare-maa-dxb-eco",
+  "query": {
+    "origin": "MAA",
+    "destination": "DXB",
+    "departureDate": "2026-12-19",
+    "cabin": "economy",
+    "pax": 1,
+    "currency": "USD",
+    "selection": "cheapest"
+  },
+  "price": 393.19,
+  "currency": "USD",
+  "screenshotSha256": "85f850e8d4925e68fd9766fcd3b60a50c9c67e9b2dcbbd106e293d529afa66fc",
+  "operator": "latch-operator",
+  "observedAt": 1796551886
+}
