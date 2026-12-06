@@ -18,12 +18,12 @@ None of these is a bug in the sense of "it crashes". Each is a gap between what 
 
 - The HBAR/USD proxy `0x59bC155EB6c6C415fE43255aF66EcF0523c92B4a` exposes the standard `latestRoundData()` and `getRoundData(roundId)`. There is no function that takes a timestamp.
 - Observed gaps between rounds: **269 s to 3060 s** (VERIFIED #10, live reads on 2026-12-05).
-- A lock that should settle at expiry `T` must use "the first round published at or after `T`" (using the latest round would let anyone pick a favourable moment). To find it, `lib/sources/chainlink.ts` starts at the latest round and calls `getRoundData(id - 1)` repeatedly until it crosses `T`. The loop is capped at 500 reads.
+- A lock that should settle at expiry `T` must use "the first round published at or after `T`" (using the latest round would let anyone pick a favourable moment). To find it, `lib/sources/chainlink.ts` probes older rounds with `getRoundData` (stepping back 1, 2, 4... rounds, then a binary search). The first version walked back one round at a time, up to 500 reads; we replaced it during this hackathon, but the lookup is still a client-side workaround.
 - Consequence for users: a 10-minute lock cannot settle until the feed next updates. In our two full HBAR cycles the settlement arrived **12 and 27 minutes** after listing, depending on when the feed ticked. A buyer who locked "10 minutes" waits, with no way to know how long.
 
 ### The real pain point (our reading)
 
-The feed is built for the question every lending protocol asks: *"what is the price right now?"* An insurance, option or fare-lock product asks a different question: *"what was the price at the agreed instant?"* That is a historical lookup by time, and the interface has no answer for it. The only honest workaround is an O(n) walk through round IDs, which costs one RPC call per round, is slower the longer the buyer waits to settle, and has a second hazard we have not fixed: round IDs on a proxy encode a phase, so a walk that crosses a phase change breaks. (Our loop does not handle this; it is a known edge.)
+The feed is built for the question every lending protocol asks: *"what is the price right now?"* An insurance, option or fare-lock product asks a different question: *"what was the price at the agreed instant?"* That is a historical lookup by time, and the interface has no answer for it. The only honest workaround is an O(n) walk through round IDs, which costs one RPC call per round, is slower the longer the buyer waits to settle, and has a second hazard we have not fixed: round IDs on a proxy encode a phase, so a walk that crosses a phase change breaks. (Our lookup detects a history that ends before expiry and stops with a clear error; it does not cross a phase change.)
 
 Because the feed also updates only on deviation or heartbeat, the "first round after T" can be up to about 50 minutes after `T`. Time-based products on Hedera therefore get a settlement time they cannot control.
 
@@ -89,7 +89,7 @@ For pain point 3, one documented deploy snippet and an auto-association default.
 
 | Gap | Our workaround | Cost |
 |---|---|---|
-| No price-at-time | Walk back with `getRoundData`, capped at 500 reads | One RPC call per round; phase edge unhandled; unpredictable settlement time |
+| No price-at-time | Step back 1, 2, 4... rounds, then binary search with `getRoundData` (`lib/sources/chainlink.ts`, tested). On the live feed it found the same round as a linear scan in 12 reads instead of 22 for a 3-hour-old expiry | Still one RPC call per probe; a feed phase change before expiry is detected and reported, not crossed; settlement time still unpredictable |
 | No INR/NGN/TRY feed | Signed rate, ECB cross-check (>1% gap refuses), evidence hash on HCS | Still a trusted operator |
 | Association | `associateUsd()` admin call after deploy | Extra step; first transfer fails without it |
 
@@ -102,7 +102,7 @@ For pain point 3, one documented deploy snippet and an auto-association default.
 
 ## How we would know it worked
 
-- Settlement of an HBAR lock needs **1 read** instead of up to 500 (we can measure this in `tests/` and on testnet).
+- Settlement of an HBAR lock needs **1 read** instead of a dozen or more (we measured 12 with our binary search on the live feed).
 - Time from expiry to settlement is bounded by the update policy, which a builder can read, not by price movement.
 - A second protocol can adopt the signed-rate type without writing its own verifier.
 
